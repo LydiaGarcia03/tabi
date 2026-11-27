@@ -783,11 +783,9 @@ a.check-body > .icon {
   color: var(--muted);
 }
 
-/* Phones: the tab above already says "Checklist". */
-@media (max-width: 899px) {
-  .checklist-card > h2 {
-    display: none;
-  }
+/* Folded (wide screens): how many are still to do, beside the title. */
+.checklist-left {
+  font-weight: 400;
 }
 
 .check-text {

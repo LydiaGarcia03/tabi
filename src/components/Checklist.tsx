@@ -8,6 +8,8 @@ import { updatePlace, updateTrip } from '../db/trips'
 import type { IconName } from '../iconPaths'
 import { expenseNeedsBooking, JOURNEY_ICON, JOURNEY_LABEL } from '../planning/journeys'
 import { href } from '../router'
+import { useMediaQuery } from '../useMediaQuery'
+import { WIDE } from '../breakpoints'
 import { Icon } from './Icon'
 
 /** A place in the itinerary that needs a reservation or a ticket. */
@@ -121,6 +123,7 @@ function vacationItems(trip: Trip): ToBook[] {
  */
 export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: PlaceToBook[]; expenses: Expense[] }) {
   const items = trip.checklist ?? []
+  const wide = useMediaQuery(WIDE)
   const [text, setText] = useState('')
   const [due, setDue] = useState('')
   const dueInput = useRef<HTMLInputElement>(null)
@@ -171,9 +174,8 @@ export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: Plac
     )
   }
 
-  return (
-    <section className="card checklist-card">
-      <h2>Checklist</h2>
+  const body = (
+    <>
       {booking.length > 0 && (
         <div className="to-book">
           <p className="to-book-head">
@@ -245,6 +247,21 @@ export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: Plac
           </button>
         </p>
       )}
-    </section>
+    </>
+  )
+
+  // Below 900px the Checklist is a tab of its own (it says the title): always open there. Wider, it folds like
+  // Trip settings, but open by default (User, 2026-11-27); the title says how many are still to do.
+  if (!wide) return <section className="card checklist-card">{body}</section>
+  return (
+    <details className="card disclosure checklist-card" open>
+      <summary>
+        <span>
+          Checklist
+          {left.length > 0 && <span className="muted small checklist-left"> · {left.length} to do</span>}
+        </span>
+      </summary>
+      {body}
+    </details>
   )
 }
