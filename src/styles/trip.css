@@ -610,6 +610,45 @@ h2 > .city-tag {
   line-height: 1.6;
 }
 
+/* A journey in the itinerary under its leg, one line: "✈ Navegantes (NVT) → Osaka (KIX) · LATAM + Qatar Airways · Economy · 57 h". */
+.cr-journey {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.cr-journey .tag {
+  margin-left: 6px;
+}
+
+/* From an option: a tap opens its details. */
+button.cr-journey.linked {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.cr-journey.linked:hover .cr-journey-route {
+  text-decoration: underline;
+}
+
+.cr-journey-route {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.cr-journey-route .icon {
+  vertical-align: -2px;
+}
+
 /* Hotel base: from the options (dropdown) or from a map search. */
 .base-sources {
   display: grid;

@@ -1,10 +1,5 @@
 /* --- Transport between cities & airline guide ---------------------------- */
 
-.day-card-journey {
-  font-weight: 600;
-  color: var(--accent-text);
-}
-
 /* Transport rows: price, time and baggage centered in their columns (headers too); phone cards stay left-aligned. */
 @media (min-width: 900px) {
   .transport-table :is(th, td):is(:nth-child(2), :nth-child(3)),

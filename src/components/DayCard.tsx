@@ -1,7 +1,6 @@
 import type { Budget } from '../budget'
 import { dateParts } from '../dates'
-import type { Day, Journey, Place, Trip } from '../db/model'
-import { JOURNEY_ICON, journeyTitle } from '../planning/journeys'
+import type { Day, Place, Trip } from '../db/model'
 import { Icon } from './Icon'
 import { formatDistance, formatDuration } from '../format'
 import { href } from '../router'
@@ -14,8 +13,6 @@ interface Props {
   number: number
   /** "Osaka", "Osaka → Okinawa" or "". */
   city: string
-  /** Journeys in the itinerary leaving that day (flight, shinkansen…), booked or not. */
-  journeys: Journey[]
   /** The day's places in visiting order. */
   places: Place[]
   /** Minutes of travel between the places (from the legs' segments). */
@@ -31,7 +28,7 @@ interface Props {
 }
 
 /** One day in the trip overview: calendar badge, title, route at a glance, totals. */
-export function DayCard({ trip, day, number, city, journeys, places, travelMinutes, walking, estimate, spent, holiday }: Props) {
+export function DayCard({ trip, day, number, city, places, travelMinutes, walking, estimate, spent, holiday }: Props) {
   const { weekday, day: dayOfMonth, month } = dateParts(day.date)
   const outside = day.date < trip.startDate || day.date > trip.endDate
   const shown = places.slice(0, 4)
@@ -57,12 +54,6 @@ export function DayCard({ trip, day, number, city, journeys, places, travelMinut
           )}
           {outside && <span className="tag">outside trip dates</span>}
         </span>
-        {journeys.map((j, i) => (
-          <span key={i} className="day-card-journey small">
-            <Icon name={JOURNEY_ICON[j.mode]} size={15} /> {journeyTitle(j)}
-            {j.time && <span className="muted"> · {j.time}</span>}
-          </span>
-        ))}
         {/* Without a title, the route itself is the title. */}
         {day.title ? (
           <span className="day-card-title">{day.title}</span>

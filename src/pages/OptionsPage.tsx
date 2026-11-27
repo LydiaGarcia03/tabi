@@ -31,7 +31,7 @@ const WEIGHTS_KEY = 'tabi.compareWeights'
 const MAP_KEY = 'tabi.optionsMap'
 
 /** Everything being considered, grouped by kind and city, to compare and pick. */
-export function OptionsPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogleKey: boolean }) {
+export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId: string; kind?: OptionKind; hasGoogleKey: boolean }) {
   const trip = useLiveQuery(async () => (await db.trips.get(tripId)) ?? null, [tripId])
   const options = useLiveQuery(() => db.options.where('tripId').equals(tripId).toArray(), [tripId])
   const stays = useLiveQuery(() => db.stays.where('tripId').equals(tripId).toArray(), [tripId])
@@ -53,7 +53,13 @@ export function OptionsPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
     return byOption
   }, [tripId])
 
-  const [kind, setKind] = useState<OptionKind | 'all'>('all')
+  // A link may open a tab (the Cities card's "N options" → Transport); following another link switches to its tab.
+  const [kind, setKind] = useState<OptionKind | 'all'>(linkedKind ?? 'all')
+  const [lastLinked, setLastLinked] = useState(linkedKind)
+  if (linkedKind !== lastLinked) {
+    setLastLinked(linkedKind)
+    if (linkedKind) setKind(linkedKind)
+  }
   const [city, setCity] = useState('')
   const [showDiscarded, setShowDiscarded] = useState(false)
   // The search (User's choice G from a mock, 2026-11-03): a magnifier opens a line under the filters.

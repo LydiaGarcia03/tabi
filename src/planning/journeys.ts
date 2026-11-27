@@ -221,6 +221,14 @@ export function journeyDetails(journey: Journey): string[] {
   ].filter((s): s is string => !!s)
 }
 
+/** At a glance (the Cities card): class and total time; no airlines, numbers, fares or stops. */
+export function journeyGlance(journey: Journey): string[] {
+  return [
+    journey.cabin,
+    journey.durationHours != null ? formatHours(journey.durationHours) : '',
+  ].filter((s): s is string => !!s)
+}
+
 export function formatHours(hours: number): string {
   const h = Math.floor(hours)
   const m = Math.round((hours - h) * 60)
@@ -251,9 +259,4 @@ export function needsBooking(journey: Pick<Journey, 'mode' | 'bookingNeeded'>): 
 /** Hotels always have to be booked; journeys see `needsBooking`; other expenses never. */
 export function expenseNeedsBooking(expense: Expense): boolean {
   return !!expense.hotel || (!!expense.journey && needsBooking(expense.journey))
-}
-
-/** Journeys in the itinerary leaving on a given date. */
-export function journeysOn(expenses: Expense[], date: string): Expense[] {
-  return expenses.filter((e) => e.journey?.date === date)
 }

@@ -1,11 +1,15 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useId, useState, type FormEvent } from 'react'
+import { optionPhotos } from '../db/photos'
+import { KIND_SINGULAR } from '../planning/optionKinds'
+import { OptionDetails } from './OptionDetails'
 import { addDays, formatDay } from '../dates'
 import { addExpense } from '../db/expenses'
 import type { Day, Expense, Leg, Stay, StayBase, StayKind, Trip, TripOption } from '../db/model'
 import { legTimes } from '../db/legs'
 import { formatTime } from '../format'
 import { addStay, baseIcon, cityGroups, cityNights, deleteStay, groupOf, homeOf, routeStays, stayNights, updateStay } from '../db/stays'
-import { JOURNEY_LABEL, journeyDetails, journeysOnRoute } from '../planning/journeys'
+import { JOURNEY_ICON, JOURNEY_LABEL, journeyGlance, journeysOnRoute, journeyTitle } from '../planning/journeys'
 import { href } from '../router'
 import { JourneyForm } from './BookingForms'
 import { CityColorPicker } from './CityColorPicker'
@@ -16,7 +20,11 @@ import { LocateSearch } from './LocateSearch'
 import { Sheet } from './Sheet'
 
 /** What is open in the sheet: a city to edit, a new city, or a way to get somewhere. */
-type Editing = { city: Stay | 'new' } | { transfer: { from?: Stay; to?: Stay; roundTrip: boolean } } | null
+type Editing =
+  | { city: Stay | 'new' }
+  | { transfer: { from?: Stay; to?: Stay; roundTrip: boolean } }
+  | { details: TripOption; booked: boolean }
+  | null
 
 /**
  * The trip as a route: each city a stop (dates, nights, base), day trips
@@ -63,6 +71,7 @@ export function StaysEditor({
       from={from}
       to={to}
       onAdd={() => setEditing({ transfer: { from, to, roundTrip: false } })}
+      onOpen={(option, expense) => setEditing({ details: option, booked: !!expense.booked })}
     />
   )
 
@@ -133,8 +142,20 @@ export function StaysEditor({
           <NewJourney trip={trip} {...editing.transfer} onDone={close} />
         </Sheet>
       )}
+      {editing && 'details' in editing && (
+        <Sheet title={KIND_SINGULAR[editing.details.kind]} onClose={close}>
+          <JourneyOptionDetails trip={trip} option={editing.details} booked={editing.booked} onClose={close} />
+        </Sheet>
+      )}
     </section>
   )
+}
+
+/** A journey's option, read-only like the itinerary's places (options are edited on the Options page). */
+function JourneyOptionDetails({ trip, option, booked, onClose }: { trip: Trip; option: TripOption; booked: boolean; onClose: () => void }) {
+  const images = useLiveQuery(async () => (await optionPhotos(option.id)).map((p) => p.image), [option.id])
+  if (!images) return null
+  return <OptionDetails option={option} trip={trip} images={images} inPlan={booked ? 'booked' : 'in'} onClose={onClose} />
 }
 
 function legLabel({ from, to, roundTrip }: { from?: Stay; to?: Stay; roundTrip?: boolean }): string {
@@ -287,7 +308,7 @@ function DayTripItem({
           {booked.length > 0 ? (
             <>
               {' · '}
-              <span className="cr-strong">{journeyDetails(booked[0].journey!).join(' · ') || 'Transport in the itinerary'}</span>
+              <span className="cr-strong">{journeyGlance(booked[0].journey!).join(' · ') || 'Transport in the itinerary'}</span>
             </>
           ) : planned ? (
             // Planned in the day itself (e.g. trains from the hotel): the day has the details.
@@ -319,6 +340,7 @@ function RouteLeg({
   from,
   to,
   onAdd,
+  onOpen,
 }: {
   trip: Trip
   stays: Stay[]
@@ -327,6 +349,8 @@ function RouteLeg({
   from?: Stay
   to?: Stay
   onAdd: () => void
+  /** Opens the details of the option a journey in the itinerary came from. */
+  onOpen: (option: TripOption, expense: Expense) => void
 }) {
   const booked = journeysOnRoute(expenses, stays, from?.city, to?.city)
   const considered = journeysOnRoute(transport, stays, from?.city, to?.city)
@@ -341,24 +365,39 @@ function RouteLeg({
           {booked.length === 0 && considered.length > 0 && (
             <>
               {' · '}
-              <a className="cr-options" href={href({ page: 'options', tripId: trip.id })}>
+              <a className="cr-options" href={href({ page: 'options', tripId: trip.id, kind: 'transport' })}>
                 {considered.length} {considered.length === 1 ? 'option' : 'options'}
               </a>
             </>
           )}
         </span>
-        {booked.map((e) => (
-          <span key={e.id} className="cr-meta">
-            <span className="cr-strong">{JOURNEY_LABEL[e.journey!.mode]}</span>
-            {' · '}
-            {[e.journey!.date && formatDay(e.journey!.date), e.journey!.time, ...journeyDetails(e.journey!)].filter(Boolean).join(' · ')}
-            {e.booked && (
-              <span className="tag in-plan booked">
-                <Icon name="check" size={12} weight={2.6} /> Booked
+        {/* At a glance, on one line: route · airlines · class · time; the stops and numbers are in the option's details. */}
+        {booked.map((e) => {
+          const option = transport.find((o) => o.expenseId === e.id)
+          const line = (
+            <>
+              <span className="cr-journey-route">
+                <Icon name={JOURNEY_ICON[e.journey!.mode]} size={15} /> {journeyTitle(e.journey!)}
               </span>
-            )}
-          </span>
-        ))}
+              <span className="cr-meta"> · {journeyGlance(e.journey!).join(' · ') || JOURNEY_LABEL[e.journey!.mode]}</span>
+              {e.booked && (
+                <span className="tag in-plan booked">
+                  <Icon name="check" size={12} weight={2.6} /> Booked
+                </span>
+              )}
+            </>
+          )
+          // From an option: a tap opens its details, read-only.
+          return option ? (
+            <button key={e.id} type="button" className="cr-journey linked" onClick={() => onOpen(option, e)}>
+              {line}
+            </button>
+          ) : (
+            <span key={e.id} className="cr-journey">
+              {line}
+            </span>
+          )
+        })}
       </div>
       {/* Small, on the right of the leg, where the cities have their edit button. */}
       {booked.length === 0 && (

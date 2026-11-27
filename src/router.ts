@@ -2,12 +2,15 @@
 // GitHub Pages (no server rewrites) and offline.
 
 import { useSyncExternalStore } from 'react'
+import type { OptionKind } from './db/model'
+import { OPTION_KINDS } from './planning/optionKinds'
 
 export type Route =
   | { page: 'trips' }
   | { page: 'trip'; tripId: string }
   | { page: 'day'; tripId: string; dayId: string }
-  | { page: 'options'; tripId: string }
+  /** `kind`: open on that tab (e.g. from the Cities card, "transport"). */
+  | { page: 'options'; tripId: string; kind?: OptionKind }
   | { page: 'budget'; tripId: string }
   | { page: 'logbook'; tripId: string }
   | { page: 'settings' }
@@ -18,7 +21,10 @@ export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
   if (parts[0] === 'trip' && parts[1]) {
     if (parts[2] === 'day' && parts[3]) return { page: 'day', tripId: parts[1], dayId: parts[3] }
-    if (parts[2] === 'options') return { page: 'options', tripId: parts[1] }
+    if (parts[2] === 'options') {
+      const kind = OPTION_KINDS.find((k) => k === parts[3])
+      return kind ? { page: 'options', tripId: parts[1], kind } : { page: 'options', tripId: parts[1] }
+    }
     if (parts[2] === 'budget') return { page: 'budget', tripId: parts[1] }
     if (parts[2] === 'logbook') return { page: 'logbook', tripId: parts[1] }
     return { page: 'trip', tripId: parts[1] }
@@ -38,7 +44,7 @@ export function href(route: Route): string {
     case 'day':
       return `#/trip/${encodeURIComponent(route.tripId)}/day/${encodeURIComponent(route.dayId)}`
     case 'options':
-      return `#/trip/${encodeURIComponent(route.tripId)}/options`
+      return `#/trip/${encodeURIComponent(route.tripId)}/options${route.kind ? `/${route.kind}` : ''}`
     case 'budget':
       return `#/trip/${encodeURIComponent(route.tripId)}/budget`
     case 'logbook':

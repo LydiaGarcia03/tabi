@@ -154,7 +154,7 @@ function Page({ route }: { route: Route }) {
     case 'day':
       return <DayPage tripId={route.tripId} dayId={route.dayId} hasGoogleKey={!!googleKey} />
     case 'options':
-      return <OptionsPage tripId={route.tripId} hasGoogleKey={!!googleKey} />
+      return <OptionsPage tripId={route.tripId} kind={route.kind} hasGoogleKey={!!googleKey} />
     case 'budget':
       return <BudgetPage tripId={route.tripId} />
     case 'logbook':

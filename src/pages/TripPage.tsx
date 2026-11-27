@@ -17,7 +17,7 @@ import type { Trip } from '../db/model'
 import { cityLabel } from '../db/stays'
 import { deleteTrip, orderPlaces, updateTrip } from '../db/trips'
 import { useRefreshStalePlaces } from '../places/refresh'
-import { expenseNeedsBooking, journeysOn } from '../planning/journeys'
+import { expenseNeedsBooking } from '../planning/journeys'
 import { dayRides, passCoverage } from '../planning/railPasses'
 import { href, navigate } from '../router'
 import { useDraft } from '../useDraft'
@@ -130,7 +130,6 @@ export function TripPage({ tripId }: { tripId: string }) {
                     day={day}
                     number={i + 1}
                     city={cityLabel(stays, day.date)}
-                    journeys={journeysOn(expenses ?? [], day.date).map((e) => e.journey!)}
                     places={info.places}
                     travelMinutes={info.travelMinutes}
                     walking={info.walking}
