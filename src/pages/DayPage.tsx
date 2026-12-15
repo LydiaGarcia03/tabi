@@ -221,7 +221,13 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
               </Suspense>
             </ErrorBoundary>
           ) : !hasGoogleKey ? (
-            <p className="error">Map and place search need the Google key (VITE_GOOGLE_MAPS_API_KEY).</p>
+            <div className="card map-unavailable">
+              <p>
+                The Google map and place search need your own Google Maps key: add it in{' '}
+                <a href={href({ page: 'settings' })}>Settings</a>.
+              </p>
+              <p className="muted small">The offline map (OpenStreetMap) works without a key.</p>
+            </div>
           ) : mapStatus === APILoadingStatus.FAILED || (!online && mapStatus !== APILoadingStatus.LOADED && mapStatus !== APILoadingStatus.AUTH_FAILURE) ? (
             // Only before the map exists: a map already shown is kept (unmounting
             // it offline can make Google's code throw).

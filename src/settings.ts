@@ -1,24 +1,62 @@
 // Device-only settings. Nothing here is ever sent anywhere except the API it
-// belongs to. (Will move to IndexedDB with the rest of the data in Phase 2.)
+// belongs to (and the user's own Google Drive when sync is on).
 
-const RAPIDAPI_KEY = 'tabi.rapidApiKey'
+import { useSyncExternalStore } from 'react'
 
-export function getRapidApiKey(): string | null {
+/**
+ * The user's own API keys, typed in Settings. None is baked into the published
+ * build: the site is public, so a key in it could be used by anyone.
+ */
+export type ApiKeyName = 'rapidApiKey' | 'googleMapsKey'
+export const API_KEY_NAMES: ApiKeyName[] = ['rapidApiKey', 'googleMapsKey']
+
+const STORAGE: Record<ApiKeyName, string> = {
+  rapidApiKey: 'tabi.rapidApiKey',
+  googleMapsKey: 'tabi.googleMapsKey',
+}
+
+const keyListeners = new Set<() => void>()
+
+/** The key typed on this device (what Settings shows, sync sends and backups carry). */
+export function storedApiKey(name: ApiKeyName): string | null {
   try {
-    return localStorage.getItem(RAPIDAPI_KEY)
+    return localStorage.getItem(STORAGE[name]) || null
   } catch {
     return null
   }
 }
 
-export function setRapidApiKey(key: string): void {
+/** The key to use: the one typed, else (local development only) the one in .env.local. */
+export function getApiKey(name: ApiKeyName): string | null {
+  const stored = storedApiKey(name)
+  if (stored) return stored
+  if (name === 'googleMapsKey' && import.meta.env.DEV) return import.meta.env.VITE_GOOGLE_MAPS_API_KEY || null
+  return null
+}
+
+export function setApiKey(name: ApiKeyName, key: string): void {
   try {
-    if (key) localStorage.setItem(RAPIDAPI_KEY, key)
-    else localStorage.removeItem(RAPIDAPI_KEY)
+    if (key) localStorage.setItem(STORAGE[name], key)
+    else localStorage.removeItem(STORAGE[name])
   } catch {
     // Storage unavailable (private mode): the key just won't persist.
   }
+  keyListeners.forEach((listener) => listener())
 }
+
+/** The key, kept up to date (a key arriving from Drive shows the map at once). */
+export function useApiKey(name: ApiKeyName): string | null {
+  return useSyncExternalStore(
+    (listener) => {
+      keyListeners.add(listener)
+      return () => keyListeners.delete(listener)
+    },
+    () => getApiKey(name),
+  )
+}
+
+export const getRapidApiKey = () => getApiKey('rapidApiKey')
+export const setRapidApiKey = (key: string) => setApiKey('rapidApiKey', key)
 
 export function loadJson<T>(key: string): T | null {
   try {

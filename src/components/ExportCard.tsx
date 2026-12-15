@@ -5,7 +5,7 @@ import { toBackupJson } from '../export/backup'
 import { toGpx } from '../export/gpx'
 import { buildItinerary } from '../export/itinerary'
 import { toKml } from '../export/kml'
-import { getRapidApiKey } from '../settings'
+import { API_KEY_NAMES, storedApiKey } from '../settings'
 import { Icon } from './Icon'
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
 export function ExportCard({ tripId, day }: Props) {
   const [error, setError] = useState('')
   const [includeKey, setIncludeKey] = useState(false)
-  const hasKey = !!getRapidApiKey()
+  const hasKey = API_KEY_NAMES.some((name) => storedApiKey(name))
 
   async function download(kind: 'kml' | 'gpx' | 'backup') {
     setError('')
@@ -29,8 +29,10 @@ export function ExportCard({ tripId, day }: Props) {
       const name = fileSlug(data.trip.name, day ? `day ${day.number}` : '')
       if (kind === 'backup') {
         const date = new Date().toLocaleDateString('en-CA') // Local "YYYY-MM-DD".
-        const key = includeKey ? getRapidApiKey() : null
-        downloadFile(`${name}-backup-${date}.json`, await toBackupJson(data, key), 'application/json')
+        const keys = includeKey
+          ? Object.fromEntries(API_KEY_NAMES.map((key) => [key, storedApiKey(key) ?? undefined]))
+          : null
+        downloadFile(`${name}-backup-${date}.json`, await toBackupJson(data, keys), 'application/json')
         return
       }
       const itinerary = buildItinerary(data, day && [day.id])
@@ -70,11 +72,11 @@ export function ExportCard({ tripId, day }: Props) {
         <>
           <label className="check">
             <input type="checkbox" checked={includeKey} onChange={(e) => setIncludeKey(e.target.checked)} />
-            Include my NAVITIME key in the backup
+            Include my API keys (Google Maps, NAVITIME) in the backup
           </label>
           {includeKey && (
             <p className="warning small">
-              The file will contain your key: keep it private (send it only to yourself) and don't share it.
+              The file will contain your keys: keep it private (send it only to yourself) and don't share it.
             </p>
           )}
         </>

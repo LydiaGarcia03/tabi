@@ -149,6 +149,7 @@ npm install
 Create a `.env.local` file in the project root (it is git-ignored — never commit it):
 
 ```bash
+# Optional, development only: saves typing the key in Settings (never used by the build)
 VITE_GOOGLE_MAPS_API_KEY=your-google-maps-key
 # Optional: OAuth client ID for Google Drive sync (public, not a secret)
 VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
@@ -162,7 +163,7 @@ npm run dev
 
 The app opens at `http://localhost:5177/tabi/`. For the map to load locally, the Google key must allow the `http://localhost:5177/*` referrer.
 
-The RapidAPI key is not an environment variable: enter it in the app's **Settings** screen. It is stored on your device (and in your Google Drive when sync is on).
+API keys are entered in the app's **Settings → Your API keys** (Google Maps and RapidAPI). They are stored on your device (and in your Google Drive when sync is on), never in the build. Without a Google key the app still works, without the Google map and place search.
 
 ### Build
 
@@ -178,13 +179,13 @@ The production build installs a service worker (offline cache). To test it witho
 - **Install:** open the app on an Android phone in Chrome → menu ⋮ → *Install app*. Open it once while online; after that it works without internet.
 - **Offline map:** on a day page, switch to **Offline map** and download the trip's area while online (on the phone, the Logbook reminds you and can download it too).
 - **Organic Maps:** on the trip or day page, tap **Organic Maps (KML)** and open the file with [Organic Maps](https://organicmaps.app/) (download the country's map there beforehand).
-- **Phone ↔ PC:** Settings → **Account & sync** → *Sign in with Google* on both devices: trips, photos and the NAVITIME key are kept in a hidden app folder in your Google Drive. Without signing in: **Backup (JSON)** on one device, **Import a backup** on the other. Tick *Include my NAVITIME key* to carry the RapidAPI key too (then keep that file private).
+- **Phone ↔ PC:** Settings → **Account & sync** → *Sign in with Google* on both devices: trips, photos and your API keys are kept in a hidden app folder in your Google Drive. Without signing in: **Backup (JSON)** on one device, **Import a backup** on the other. Tick *Include my API keys* to carry the keys too (then keep that file private).
 
 ## 📦 Deployment
 
 Every push to `main` builds and deploys the app to GitHub Pages through GitHub Actions.
 
-The Google Maps key is passed to the build through the repository secret `VITE_GOOGLE_MAPS_API_KEY` (*Settings → Secrets and variables → Actions*). Maps JavaScript keys are always visible in the browser; the key is protected by its HTTP referrer and API restrictions in Google Cloud. The Drive sync OAuth client ID goes in the secret `VITE_GOOGLE_CLIENT_ID` (it is public too; its authorized JavaScript origins protect it).
+No API key is put in the build: the site is public, so anyone opening it could use a key baked into it. Each user types their own keys in Settings. The Drive sync OAuth client ID goes in the repository secret `VITE_GOOGLE_CLIENT_ID` (*Settings → Secrets and variables → Actions*; it is public, its authorized JavaScript origins protect it).
 
 ## 💸 Keeping it free
 

@@ -1,5 +1,6 @@
 import { APIProvider } from '@vis.gl/react-google-maps'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { DebugBar } from './components/debug/DebugBar'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon, Logo } from './components/Icon'
@@ -16,11 +17,23 @@ import { SettingsPage } from './pages/SettingsPage'
 import { TripPage } from './pages/TripPage'
 import { TripsPage } from './pages/TripsPage'
 import { href, useRoute, type Route } from './router'
+import { useApiKey } from './settings'
 import { TransitSpike } from './spike/TransitSpike'
 import { syncNow, useSyncStatus } from './sync/sync'
 import { useOnline } from './useOnline'
 
-const googleKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+/**
+ * The Google Maps key the user typed in Settings (none is in the published
+ * build: the site is public). Google's script loads once per page, so the
+ * first key found is kept until the app reloads (Settings reloads it when the
+ * key is changed); a key that arrives later (typed, or from Drive) is used at once.
+ */
+function useGoogleKey(): string | null {
+  const typed = useApiKey('googleMapsKey')
+  const [key, setKey] = useState(typed)
+  if (!key && typed) setKey(typed)
+  return key
+}
 
 /** Pages that use the full width on a computer (trip pages have a sidebar). */
 const WIDE_PAGES: Route['page'][] = ['trip', 'day', 'options', 'budget', 'logbook', 'transit-spike']
@@ -28,6 +41,7 @@ const WIDE_PAGES: Route['page'][] = ['trip', 'day', 'options', 'budget', 'logboo
 export default function App() {
   const route = useRoute()
   const online = useOnline()
+  const googleKey = useGoogleKey()
 
   const tripId = 'tripId' in route ? route.tripId : null
 
@@ -56,7 +70,7 @@ export default function App() {
       {online && route.page !== 'settings' && <SyncBanner />}
       <main className={`page page-${route.page}`}>
         <ErrorBoundary key={location.hash} fallback={<PageError />}>
-          <Page route={route} />
+          <Page route={route} hasGoogleKey={!!googleKey} />
         </ErrorBoundary>
       </main>
       <footer className="app-footer muted small">
@@ -145,24 +159,24 @@ function PageError() {
   )
 }
 
-function Page({ route }: { route: Route }) {
+function Page({ route, hasGoogleKey }: { route: Route; hasGoogleKey: boolean }) {
   switch (route.page) {
     case 'trips':
       return <TripsPage />
     case 'trip':
       return <TripPage tripId={route.tripId} />
     case 'day':
-      return <DayPage tripId={route.tripId} dayId={route.dayId} hasGoogleKey={!!googleKey} />
+      return <DayPage tripId={route.tripId} dayId={route.dayId} hasGoogleKey={hasGoogleKey} />
     case 'options':
-      return <OptionsPage tripId={route.tripId} kind={route.kind} hasGoogleKey={!!googleKey} />
+      return <OptionsPage tripId={route.tripId} kind={route.kind} hasGoogleKey={hasGoogleKey} />
     case 'budget':
       return <BudgetPage tripId={route.tripId} />
     case 'logbook':
-      return <LogbookPage tripId={route.tripId} hasGoogleKey={!!googleKey} />
+      return <LogbookPage tripId={route.tripId} hasGoogleKey={hasGoogleKey} />
     case 'settings':
       return <SettingsPage />
     case 'transit-spike':
-      return <TransitSpike hasGoogleKey={!!googleKey} />
+      return <TransitSpike hasGoogleKey={hasGoogleKey} />
     case 'icons':
       return <IconsPage />
   }

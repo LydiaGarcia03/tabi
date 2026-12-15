@@ -1,6 +1,6 @@
 // Drive sync: each trip is one file in the app's hidden Drive folder (the
 // backup format, photos as separate image files), plus a settings file with
-// the NAVITIME key. The device stays the source of truth: everything works
+// the user's API keys (NAVITIME, Google Maps). The device stays the source of truth: everything works
 // offline, and changes are sent/fetched when there is internet and a valid
 // sign-in.
 //
@@ -15,14 +15,18 @@ import type { OptionPhoto } from '../db/model'
 import { loadTripData, type TripData } from '../db/tripData'
 import { deleteTrip } from '../db/trips'
 import { importBackup, parseBackup, toBackupJsonWithoutImages, type PhotoRef } from '../export/backup'
-import { getRapidApiKey, loadJson, saveJson, setRapidApiKey } from '../settings'
+import { API_KEY_NAMES, loadJson, saveJson, setApiKey, storedApiKey, type ApiKeyName } from '../settings'
 import * as drive from './drive'
 import { currentToken, forgetToken, GOOGLE_CLIENT_ID, requestToken, revokeToken } from './googleAuth'
 
 const STATE_KEY = 'tabi.sync'
 const SETTINGS_FILE = 'settings.json'
 /** Wait after the last change before sending it (edits come in bursts). */
-const DEBOUNCE_MS = 5_000
+const DEBOUNCE_MS = 2_000
+/** While the app is on screen, look for changes made on other devices this often (1 small request). */
+const POLL_MS = 60_000
+/** Photo files sent or fetched at the same time. */
+const PARALLEL = 4
 
 const tripFileName = (tripId: string) => `trip-${tripId}.json`
 const photoPrefix = (tripId: string) => `photo-${tripId}-`
@@ -46,7 +50,8 @@ interface TripSyncState {
 interface SavedState {
   account: SyncAccount | null
   trips: Record<string, TripSyncState>
-  settings?: { fileId: string; version: string; key: string }
+  /** `key` = the NAVITIME key of states saved before `keys`. */
+  settings?: { fileId: string; version: string; md5?: string; keys?: Partial<Record<ApiKeyName, string>>; key?: string }
   lastSync?: string
   /** Changed on this device since the last sync. */
   pending?: boolean
@@ -146,6 +151,14 @@ let runAgain = false
 /** True while sync itself writes downloaded trips (not a change by the user). */
 let applyingRemote = false
 let debounce: ReturnType<typeof setTimeout> | undefined
+/** Changes made on this device in this session (sync's own writes not counted). */
+let changeSeq = 0
+/**
+ * `changeSeq` when every trip here was last compared with what was synced
+ * (-1: not yet in this session). While nothing changed since, a sync only asks
+ * Drive what changed there, without reading and fingerprinting every trip.
+ */
+let checkedSeq = -1
 
 /**
  * Syncs now. `fromTap` = the user tapped a button, so an expired sign-in can
@@ -172,17 +185,21 @@ export async function syncNow(fromTap = false): Promise<void> {
           token = await requestToken(saved.account!.email)
         }
         setStatus({ phase: 'syncing', error: undefined })
+        const startSeq = changeSeq
         try {
-          await syncOnce(token)
+          await syncOnce(token, checkedSeq !== startSeq)
         } catch (err) {
           if (!(err instanceof drive.AuthError)) throw err
           forgetToken()
           setStatus({ phase: 'signin' })
           return
         }
+        checkedSeq = startSeq
+        // A change made during the run is still to send (its own sync comes after this one).
+        const pending = changeSeq !== startSeq
         const now = new Date().toISOString()
-        save({ lastSync: now, pending: false })
-        setStatus({ phase: 'idle', lastSync: now, pending: false })
+        save({ lastSync: now, pending })
+        setStatus({ phase: 'idle', lastSync: now, pending })
       } while (runAgain)
     } catch (err) {
       setStatus({ phase: 'error', error: message(err) })
@@ -198,7 +215,13 @@ export async function syncNow(fromTap = false): Promise<void> {
   return run
 }
 
-async function syncOnce(token: string): Promise<void> {
+/**
+ * `fullCheck` = compare every trip here with what was last synced; without it
+ * (nothing changed here since the last check) a trip counts as unchanged here,
+ * except one waiting for the user's choice.
+ */
+async function syncOnce(token: string, fullCheck: boolean): Promise<void> {
+  const inConflict = new Set(status.conflicts.map((c) => c.tripId))
   const files = await drive.listFiles(token)
   const byName = new Map(files.map((f) => [f.name, f]))
   const remoteTrips = new Map<string, drive.DriveFile>()
@@ -217,6 +240,10 @@ async function syncOnce(token: string): Promise<void> {
     const name = local?.name ?? remote?.appProperties?.tripName ?? 'Trip'
 
     if (local && remote) {
+      if (state && !fullCheck && !inConflict.has(id)) {
+        if (await changedInDrive(token, id, state, remote)) await downloadTrip(token, id, remote, byName, 'replace')
+        continue
+      }
       const localData = (await loadTripData(id))!
       const hash = await contentHash(localData)
       if (!state) {
@@ -309,12 +336,11 @@ async function uploadTrip(
   const tripId = data.trip.id
   // Photos first: a trip file never points to images that aren't there yet.
   // Photos never change (replacing one gives it a new id), so each is sent once.
-  const keep = new Set<string>()
-  for (const photo of data.photos) {
-    const name = photoFileName(tripId, photo.id)
-    keep.add(name)
-    if (!byName.has(name)) await drive.uploadFile(token, { name, content: photo.image })
-  }
+  const keep = new Set(data.photos.map((photo) => photoFileName(tripId, photo.id)))
+  await inParallel(
+    data.photos.filter((photo) => !byName.has(photoFileName(tripId, photo.id))),
+    (photo) => drive.uploadFile(token, { name: photoFileName(tripId, photo.id), content: photo.image }),
+  )
   const file = await drive.uploadFile(token, {
     fileId,
     name: tripFileName(tripId),
@@ -322,9 +348,8 @@ async function uploadTrip(
     appProperties: { tripName: data.trip.name },
   })
   setTripState(tripId, { fileId: file.id, version: file.version, md5: file.md5Checksum, hash })
-  for (const [name, f] of byName) {
-    if (name.startsWith(photoPrefix(tripId)) && !keep.has(name)) await drive.deleteFile(token, f.id)
-  }
+  const removed = [...byName].filter(([name]) => name.startsWith(photoPrefix(tripId)) && !keep.has(name))
+  await inParallel(removed, ([, f]) => drive.deleteFile(token, f.id))
 }
 
 async function downloadTrip(
@@ -336,12 +361,15 @@ async function downloadTrip(
 ): Promise<void> {
   const { data, photoRefs } = parseBackup(await drive.downloadText(token, remote.id))
   const localPhotos = new Map((await db.photos.where('tripId').equals(tripId).toArray()).map((p) => [p.id, p.image]))
-  const photos: OptionPhoto[] = []
-  for (const ref of photoRefs) {
+  // Only photos this device doesn't have yet are downloaded, a few at a time (order kept).
+  const images = await inParallel(photoRefs, async (ref) => {
     const file = byName.get(photoFileName(tripId, ref.id))
-    const image = localPhotos.get(ref.id) ?? (file ? await drive.downloadBlob(token, file.id) : null)
-    if (image) photos.push({ ...ref, image })
-  }
+    return localPhotos.get(ref.id) ?? (file ? await drive.downloadBlob(token, file.id) : null)
+  })
+  const photos: OptionPhoto[] = photoRefs.flatMap((ref, i) => {
+    const image = images[i]
+    return image ? [{ ...ref, image }] : []
+  })
   await withRemoteWrites(() => importBackup({ ...data, photos }, mode))
   if (mode === 'replace') {
     const saved = (await loadTripData(tripId))!
@@ -351,41 +379,75 @@ async function downloadTrip(
 
 async function deleteRemoteTrip(token: string, tripId: string, remote: drive.DriveFile, byName: Map<string, drive.DriveFile>) {
   await drive.deleteFile(token, remote.id)
-  for (const [name, f] of byName) {
-    if (name.startsWith(photoPrefix(tripId))) await drive.deleteFile(token, f.id)
-  }
+  const photos = [...byName].filter(([name]) => name.startsWith(photoPrefix(tripId)))
+  await inParallel(photos, ([, f]) => drive.deleteFile(token, f.id))
   setTripState(tripId, null)
 }
 
+/** Runs `task` on every item, `PARALLEL` at a time; results in the items' order. Stops at the first error. */
+async function inParallel<T, R>(items: T[], task: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length)
+  let next = 0
+  let failed = false
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const i = next++
+      try {
+        results[i] = await task(items[i])
+      } catch (err) {
+        failed = true
+        throw err
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, items.length) }, worker))
+  return results
+}
+
+type Keys = Partial<Record<ApiKeyName, string>>
+
 /**
- * The NAVITIME key. A key typed here since the last sync is sent; otherwise
- * the one in Drive is used. An empty key is never sent (an emptied browser
- * storage must not erase the saved key): Drive's key fills it in.
+ * The API keys (NAVITIME, Google Maps). A key typed here since the last sync
+ * is sent; otherwise the one in Drive is used. An empty key is never sent (an
+ * emptied browser storage must not erase the saved key): Drive's fills it in.
  */
 async function syncSettings(token: string, remote: drive.DriveFile | undefined): Promise<void> {
-  const local = getRapidApiKey() ?? ''
   const last = saved.settings
-  let remoteKey = ''
+  const lastKeys: Keys = last?.keys ?? (last?.key ? { rapidApiKey: last.key } : {})
+  let remoteKeys: Keys = {}
   if (remote) {
-    if (last?.fileId === remote.id && last.version === remote.version) remoteKey = last.key
+    const unchanged =
+      last?.fileId === remote.id &&
+      (last.version === remote.version || (!!last.md5 && last.md5 === remote.md5Checksum))
+    if (unchanged) remoteKeys = lastKeys
     else {
       try {
-        remoteKey = String(JSON.parse(await drive.downloadText(token, remote.id)).rapidApiKey ?? '')
+        const json = JSON.parse(await drive.downloadText(token, remote.id))
+        for (const name of API_KEY_NAMES) if (typeof json[name] === 'string' && json[name]) remoteKeys[name] = json[name]
       } catch (err) {
         if (err instanceof drive.AuthError) throw err
       }
     }
   }
-  if (local && local !== (last?.key ?? '') && local !== remoteKey) {
+  const merged: Keys = {}
+  let typedHere = false
+  for (const name of API_KEY_NAMES) {
+    const local = storedApiKey(name) ?? ''
+    const typed = !!local && local !== (lastKeys[name] ?? '') && local !== (remoteKeys[name] ?? '')
+    if (typed) typedHere = true
+    const value = typed ? local : remoteKeys[name] || local
+    if (value) merged[name] = value
+    if (value && value !== local) setApiKey(name, value)
+  }
+  if (typedHere) {
     const file = await drive.uploadFile(token, {
       fileId: remote?.id,
       name: SETTINGS_FILE,
-      content: new Blob([JSON.stringify({ rapidApiKey: local })], { type: 'application/json' }),
+      content: new Blob([JSON.stringify(merged)], { type: 'application/json' }),
     })
-    save({ settings: { fileId: file.id, version: file.version, key: local } })
+    save({ settings: { fileId: file.id, version: file.version, md5: file.md5Checksum, keys: merged } })
   } else if (remote) {
-    if (remoteKey && remoteKey !== local) setRapidApiKey(remoteKey)
-    save({ settings: { fileId: remote.id, version: remote.version, key: remoteKey } })
+    save({ settings: { fileId: remote.id, version: remote.version, md5: remote.md5Checksum, keys: remoteKeys } })
   }
 }
 
@@ -423,7 +485,9 @@ function message(err: unknown): string {
 /** Syncs on start, after changes, when the connection comes back and when the app is put away. */
 export function startAutoSync(): void {
   onTripDataChange(() => {
-    if (applyingRemote || !saved.account) return
+    if (applyingRemote) return
+    changeSeq++
+    if (!saved.account) return
     if (!saved.pending) {
       save({ pending: true })
       setStatus({ pending: true })
@@ -436,5 +500,10 @@ export function startAutoSync(): void {
     if (document.visibilityState === 'hidden' && saved.pending) void syncNow()
     if (document.visibilityState === 'visible') void syncNow()
   })
+  // Changes made on another device show up while the app stays open. Only with
+  // a valid sign-in: a timer never asks to sign in again.
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && navigator.onLine && !running && currentToken()) void syncNow()
+  }, POLL_MS)
   if (navigator.onLine) void syncNow()
 }

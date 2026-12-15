@@ -81,7 +81,7 @@ export function TransitSpike({ hasGoogleKey }: Props) {
   const columns: { provider: RouteProvider; disabledReason?: string; hint: string }[] = [
     {
       provider: googleProvider,
-      disabledReason: hasGoogleKey ? undefined : 'Google key missing (VITE_GOOGLE_MAPS_API_KEY).',
+      disabledReason: hasGoogleKey ? undefined : 'Google Maps key missing (Settings).',
       hint: 'Routes API, travel mode TRANSIT.',
     },
     {

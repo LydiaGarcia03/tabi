@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { importBackup, parseBackup, tripExists, type ParsedBackup } from '../export/backup'
 import { navigate } from '../router'
-import { setRapidApiKey } from '../settings'
+import { API_KEY_NAMES, setApiKey } from '../settings'
 
 /** Restores a trip from a backup file (from this or another device). */
 export function ImportBackup() {
@@ -25,16 +25,19 @@ export function ImportBackup() {
 
   async function save(backup: ParsedBackup, mode: 'replace' | 'copy') {
     const tripId = await importBackup(backup.data, mode)
-    // The key travels with the trip only when the user included it on export.
-    if (backup.rapidApiKey) setRapidApiKey(backup.rapidApiKey)
+    // Keys travel with the trip only when the user included them on export.
+    for (const name of API_KEY_NAMES) {
+      const key = backup.keys[name]
+      if (key) setApiKey(name, key)
+    }
     navigate({ page: 'trip', tripId })
   }
 
   return (
     <section className="import-backup">
       <p className="muted small">
-        Open a backup file (.json) exported from Tabi on this or another device. If it includes your NAVITIME key, the key
-        is saved on this device too.
+        Open a backup file (.json) exported from Tabi on this or another device. If it includes your API keys (Google Maps,
+        NAVITIME), they are saved on this device too.
       </p>
       <input type="file" accept=".json,application/json" onChange={onFile} aria-label="Backup file" />
       {conflict && (

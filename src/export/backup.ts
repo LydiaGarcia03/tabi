@@ -6,6 +6,7 @@ import { upgradeExpense, upgradeOption, upgradePlace } from '../db/migrations'
 import { repairOptionLinks } from '../db/options'
 import type { OptionPhoto } from '../db/model'
 import type { TripData } from '../db/tripData'
+import { API_KEY_NAMES, type ApiKeyName } from '../settings'
 
 const FORMAT = 'tabi-trip'
 /**
@@ -28,21 +29,26 @@ interface BackupFile extends Omit<TripData, 'photos'> {
   /** Photos without their images (Drive sync stores each image as its own file). */
   photoRefs?: PhotoRef[]
   /** Device settings, only when the user chose to include them (the file is then private). */
-  settings?: { rapidApiKey?: string }
+  settings?: BackupKeys
 }
+
+/** The user's API keys (NAVITIME, Google Maps), carried only when chosen on export. */
+export type BackupKeys = Partial<Record<ApiKeyName, string>>
 
 export interface ParsedBackup {
   data: TripData
   /** Photos whose images are stored apart (synced files); empty in exported backups. */
   photoRefs: PhotoRef[]
-  /** NAVITIME (RapidAPI) key carried in the file, if any. */
-  rapidApiKey?: string
+  /** API keys carried in the file, if any. */
+  keys: BackupKeys
 }
 
-export async function toBackupJson(data: TripData, rapidApiKey?: string | null): Promise<string> {
+export async function toBackupJson(data: TripData, keys?: BackupKeys | null): Promise<string> {
   const photos = await Promise.all(data.photos.map(async (p) => ({ ...p, image: await blobToDataUrl(p.image) })))
   const file: BackupFile = { format: FORMAT, version: VERSION, exportedAt: new Date().toISOString(), ...data, photos }
-  if (rapidApiKey) file.settings = { rapidApiKey }
+  const settings: BackupKeys = {}
+  for (const name of API_KEY_NAMES) if (keys?.[name]) settings[name] = keys[name]
+  if (Object.keys(settings).length > 0) file.settings = settings
   return JSON.stringify(file, null, 2)
 }
 
@@ -75,7 +81,11 @@ export function parseBackup(text: string): ParsedBackup {
   if (!trip?.id || ![days, places, legs, expenses, stays, options, photos, photoRefs].every(Array.isArray)) {
     throw new Error('This backup is incomplete or damaged.')
   }
-  const key = file.settings?.rapidApiKey
+  const keys: BackupKeys = {}
+  for (const name of API_KEY_NAMES) {
+    const key = file.settings?.[name]
+    if (typeof key === 'string' && key.trim()) keys[name] = key.trim()
+  }
   return {
     data: {
       trip,
@@ -90,7 +100,7 @@ export function parseBackup(text: string): ParsedBackup {
       photos: photos.filter((p) => typeof p.image === 'string').map((p) => ({ ...p, image: dataUrlToBlob(p.image) })),
     },
     photoRefs,
-    rapidApiKey: typeof key === 'string' && key.trim() ? key.trim() : undefined,
+    keys,
   }
 }
 
