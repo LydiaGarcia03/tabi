@@ -19,7 +19,7 @@ keep notes and costs together, and carry everything in your pocket without inter
 
 <br>
 
-<img src="docs/screenshots/tour.webp" alt="Tabi in a loop: a day with the way between two places open as a station timeline (walk, Ginza Line from Asakusa G19 to Ueno G16 with exits, stops and fare) next to a Google map with numbered pins and the route by transport mode, in light and then dark mode; then the options board comparing Tokyo hotels by photo, price, distance, rating and score; then the budget: what was set aside, what is booked, what is still to book and the estimates per category" width="900">
+<img src="docs/screenshots/tour.webp" alt="Tabi in a loop: a day with the way between two places open as a station timeline (walk, Ginza Line from Asakusa G19 to Ueno G16 with exits, stops and fare) next to a Google map with numbered pins and the route by transport mode, in light and then dark mode; then the options board comparing hotels by photo, price, stay total, rating and score; then the budget: what was set aside, what is booked, what is still to book and the estimates per category" width="900">
 
 </div>
 
@@ -62,15 +62,15 @@ Install it on your phone. Itineraries, notes, routes and costs stay readable wit
 <table>
 <tr>
 <td align="center" valign="top" width="25%">
-<img src="docs/screenshots/trip-phone-light.png" alt="The trip page on a phone: Days, Cities, Checklist and More as a segmented control, a line to plan the time off, then one card per day with its city, route of places, travel time, distance on foot and estimated cost, and the bottom navigation bar" width="200">
+<img src="docs/screenshots/trip-phone-light.png" alt="The trip page on a phone: Days, Cities, Checklist and Notes as a segmented control, a line to plan the time off, then one card per day with its city, route of places, travel time, distance on foot and estimated cost, and the bottom navigation bar" width="200">
 <br><sub><b>The trip</b> — one card per day</sub>
 </td>
 <td align="center" valign="top" width="25%">
-<img src="docs/screenshots/day-phone-light.png" alt="The day page on a phone: the day switcher, the map on top with numbered pins and the way between the first two places, then the day's weather, its places and sunrise; Senso-ji came from an option, so its name opens the option's details" width="200">
+<img src="docs/screenshots/day-phone-light.png" alt="The day page on a phone: the day switcher, the map on top with numbered pins and the way between the first two places, then the day's title, its usual weather, the places and the sunrise" width="200">
 <br><sub><b>A day</b> — map and the way between places</sub>
 </td>
 <td align="center" valign="top" width="25%">
-<img src="docs/screenshots/logbook-phone-light.png" alt="The logbook on a phone, following the GPS: the nearest place, Ueno Park, 250 m north with a compass arrow, the GPS precision, Show map, its hours and notes; then the day with Senso-ji ticked as visited and the distance to each place" width="200">
+<img src="docs/screenshots/logbook-phone-light.png" alt="The logbook on a phone, following the GPS: the next place, Ueno Park, 260 m north with a compass arrow, the GPS precision, Show map, when to arrive and its notes; then the day with Senso-ji ticked as visited, the distance to each place and the hotel" width="200">
 <br><sub><b>The logbook</b> — the day by GPS, offline</sub>
 </td>
 <td align="center" valign="top" width="25%">
@@ -96,6 +96,7 @@ Install it on your phone. Itineraries, notes, routes and costs stay readable wit
 - 🔗 **Open in Google Maps** — quick links for any place or leg when you're online.
 - 🔄 **Sync between devices** — optional, through your own Google Drive (trips, photos and settings).
 - 🧭 **App tour** — on a computer, a guided tour of the app on an example trip.
+- 🗣️ **English, Portuguese or Spanish** — pick the app's language from the globe in the top bar; dates and money follow it.
 - 🌗 **Light & dark mode**, share a day (formatted for WhatsApp) or print it, JSON backup to move a trip between devices.
 
 ### Extras for Japan
