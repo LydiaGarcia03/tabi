@@ -1,3 +1,4 @@
+import { t } from '../i18n/t'
 // Place search through Places API (New) in the Maps JavaScript API. Every
 // call here costs one request (daily quota after the free trial: 100), so
 // they only run on an explicit user action and never per keystroke.
@@ -55,7 +56,7 @@ function toResult(place: google.maps.places.Place): PlaceResult | null {
   if (!place.location) return null
   return {
     googlePlaceId: place.id,
-    name: place.displayName ?? 'Unnamed place',
+    name: place.displayName ?? t('Unnamed place'),
     address: place.formattedAddress ?? undefined,
     lat: place.location.lat(),
     lng: place.location.lng(),

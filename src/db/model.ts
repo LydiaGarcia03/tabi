@@ -27,6 +27,12 @@ export interface Trip {
   notes?: string
   /** Rough budget guesses, compared with what is already booked/spent. */
   estimates?: Estimate[]
+  /**
+   * What itinerary items really cost, typed on the Budget page (User, 2026-12-16), by `MoneyItem.spentKey`: a place's
+   * id, a day's fares of one kind ("fares-<dayId>-<mode>"), a flight step ("fare-<segmentId>"), a trip-wide cost's
+   * expense id. Absent = not yet; 0 = skipped. In "my money". Keys of items no longer in the itinerary are ignored.
+   */
+  itinerarySpent?: Record<string, Money>
   /** Reminders and shopping list. */
   checklist?: ChecklistItem[]
   /** Money already set aside for the trip (updated by hand). */
@@ -37,6 +43,14 @@ export interface Trip {
   railPasses?: RailPass[]
   /** How many vacation days the trip takes (Itinerary → Time off). */
   timeOff?: TimeOff
+  /**
+   * Only the month is known (User's item 5, 2026-12-15): `startDate` is the month's 1st and `endDate` the last of
+   * its N days; days are shown "Day 1…N" without dates or weekdays, holidays and time off wait for real dates, and
+   * the weather is the month's average. Setting real dates (Settings) clears it.
+   */
+  monthOnly?: boolean
+  /** The itinerary's "Start here" guide was closed with ✕ (not shown again for this trip, on any device). */
+  hideStartHere?: boolean
 }
 
 /**
@@ -107,6 +121,11 @@ export interface Estimate {
   label: string
   category: ExpenseCategory
   amount: Money
+  /**
+   * What it really cost, typed with the circle on the Budget page (User's choice V1, 2026-12-16): absent = not yet,
+   * an amount of 0 = skipped (didn't buy it; it leaves the estimate total).
+   */
+  spent?: Money
 }
 
 export interface ChecklistItem {

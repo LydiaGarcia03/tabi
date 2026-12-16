@@ -99,8 +99,16 @@ function downloadOnce(area: string): Promise<void> {
   return request
 }
 
-/** The usual weather at a point on a date; undefined until known (downloaded once while online). */
-export function useClimate(point: { lat: number; lng: number } | undefined, date: string, online: boolean): Climate | undefined {
+/**
+ * The usual weather at a point on a date; undefined until known (downloaded once while online). `wholeMonth`: a
+ * trip with only its month known (`Trip.monthOnly`) gets the average of the date's whole month.
+ */
+export function useClimate(
+  point: { lat: number; lng: number } | undefined,
+  date: string,
+  online: boolean,
+  wholeMonth = false,
+): Climate | undefined {
   const area = point && areaKey(point)
   const normals = area ? storedNormals(area) : undefined
   // Bumped when a download ends, to read it.
@@ -117,6 +125,12 @@ export function useClimate(point: { lat: number; lng: number } | undefined, date
     }
   }, [area, normals, online])
 
+  if (wholeMonth && normals) {
+    const month = Object.entries(normals).filter(([key]) => key.startsWith(date.slice(5, 8)))
+    if (!month.length) return undefined
+    const mean = (i: 0 | 1 | 2) => month.reduce((sum, [, v]) => sum + v[i], 0) / month.length
+    return { min: Math.round(mean(0)), max: Math.round(mean(1)), rain: Math.round(mean(2) / 5) * 5 }
+  }
   // 29 Feb only exists in leap years: the day before stands in for it.
   const day = normals?.[date.slice(5)] ?? normals?.['02-28']
   return day && { min: day[0], max: day[1], rain: day[2] }

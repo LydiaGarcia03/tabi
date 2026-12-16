@@ -32,8 +32,350 @@
   color: var(--accent-text);
 }
 
-.import-backup input[type='file'] {
+.trips-actions {
+  gap: 8px;
+}
+
+.import-label-phone {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .import-label-wide {
+    display: none;
+  }
+
+  .import-label-phone {
+    display: inline;
+  }
+}
+
+/* Phones: a trip card swiped to the left shows "Delete" under it (User's pick, 2026-12-15). */
+.trip-swipe {
+  border-radius: var(--radius);
+}
+
+.trip-swipe .swipe-under {
+  justify-content: flex-end;
+  padding: 0 20px 0 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  visibility: hidden;
+}
+
+.trip-swipe .swipe-content {
+  border-radius: var(--radius);
+}
+
+.trip-swipe .trip-card {
+  -webkit-user-drag: none;
+}
+
+/* Computers (User's choice L2, 2026-12-15): the next trip on the left, the later ones and the past on the right. */
+/* The trips page a little wider than the other reading pages (User, 2026-12-16): 960px instead of 760px. The
+   top bar and the footer follow it (they read --page-width from the shell). */
+.shell:has(> main.page-trips) {
+  --page-width: 960px;
+}
+
+/* One column (User's choice A, 2026-12-16): the next trip on top, then "Later", then the past; ~760px wide so the
+   lines don't get too long (the top bar keeps the 960px). */
+.page.page-trips {
+  max-width: 792px;
+}
+
+.trips-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.next-trip {
+  display: grid;
+  gap: 10px;
+  border-top: 4px solid var(--accent);
+}
+
+.next-trip-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+}
+
+.next-trip-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.next-trip-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.next-trip-name {
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+
+.next-trip-main:hover .next-trip-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.next-trip-count {
+  display: grid;
+  justify-items: end;
+  flex: none;
+}
+
+.next-trip-number {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent-text);
+}
+
+.next-trip-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.next-trip-facts span {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.next-trip-facts strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.trips-later {
+  display: grid;
+  gap: 10px;
+}
+
+.trips-later .section-title {
+  margin: 0 2px;
+}
+
+.trip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 10px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.trip-row > a {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.trip-row > a:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.trips-past-list {
+  display: grid;
+  gap: 8px;
+}
+
+.trips-past-list .trip-row {
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+/* The whole card (or row) opens the trip: its link covers it, the trash stays above (User, 2026-12-16). With a
+   mouse, a light hover says it can be clicked: the card rises a little, its border and shadow get stronger. */
+.next-trip,
+.trip-row {
+  position: relative;
+  transition:
+    transform 0.15s ease-out,
+    box-shadow 0.15s ease-out,
+    border-color 0.15s ease-out;
+}
+
+.next-trip-main::after,
+.trip-row > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.next-trip button.trip-trash,
+.trip-row button.trip-trash {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .next-trip:hover,
+  .trip-row:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+  }
+
+  .next-trip:hover {
+    border-top-color: var(--accent);
+  }
+
+  .trips-past-list .trip-row:hover {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-trip,
+  .trip-row {
+    transition: none;
+  }
+
+  .next-trip:hover,
+  .trip-row:hover {
+    transform: none;
+  }
+}
+
+button.trip-trash {
+  flex: none;
+  color: var(--muted);
+}
+
+button.trip-trash:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+/* --- Import a backup (User's choice I1, 2026-12-15) ------------------------ */
+
+.import-backup {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+button.import-drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
   width: 100%;
+  padding: 32px 16px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 400;
+  text-align: center;
+}
+
+button.import-drop:hover,
+button.import-drop.over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.import-drop-phone {
+  display: none;
+}
+
+@media (hover: none) {
+  .import-drop-wide {
+    display: none;
+  }
+
+  .import-drop-phone {
+    display: inline;
+  }
+}
+
+.import-note {
+  margin: 0;
+}
+
+.import-trip {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.import-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.import-trip-name {
+  font-size: 1.15rem;
+}
+
+.import-tags {
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tag.import-keys-tag {
+  background: color-mix(in srgb, var(--saved) 15%, var(--surface));
+  color: var(--saved);
+}
+
+.import-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+}
+
+.import-choices {
+  display: grid;
+  gap: 8px;
+}
+
+label.import-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+label.import-choice input {
+  grid-row: span 2;
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+label.import-choice.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 /* --- Hero (trip and day headers) ----------------------------------------- */
@@ -274,3 +616,182 @@
   white-space: nowrap;
 }
 
+
+/* --- New trip (User's choice N2 from a mock, 2026-12-15) ------------------------------------------------------------
+   One line per thing, each starting with its icon, thin rules between; "When" = Time off's calendar or the months. */
+
+.new-trip {
+  display: grid;
+}
+
+.nt-line {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.nt-line > .icon {
+  margin-top: 9px;
+  color: var(--muted);
+}
+
+.nt-line > input {
+  width: 100%;
+  min-width: 0;
+}
+
+.nt-line .muted.small {
+  margin: 4px 0 0;
+}
+
+.new-trip .sheet-actions {
+  margin-top: 14px;
+}
+
+/* − 3 + */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.stepper button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  font-size: 1.1rem;
+}
+
+.stepper input {
+  width: 3em;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.stepper input::-webkit-outer-spin-button,
+.stepper input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.when-picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.range-label {
+  margin: 0;
+  min-height: 1.4em;
+}
+
+/* In the app's accent, not Time off's blue (User, 2026-12-16): the days chosen a soft band, the first and last day
+   a solid circle on it. The number is centered by the box itself (line-height 1, flex), not by the font's line
+   height, so the circle sits around it whatever the font size. */
+.range-cal .away-grid .day.trip {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.range-cal .away-grid .day.choosing {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.range-cal .day .n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.range-cal .day.end .n {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.range-cal .day.today:not(.end) .n {
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+.month-chooser {
+  display: grid;
+  gap: 10px;
+}
+
+.month-chooser .calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.month-grid button {
+  min-height: 38px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.month-grid button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.month-note {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+
+.month-note .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Trip Settings → "When": the dates and a dashed "Change" pill opening the same calendar. */
+.settings-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.settings-when-label {
+  width: 100%;
+  font-weight: 600;
+}
+
+button.dashed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  padding: 3px 11px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.85rem;
+  color: var(--accent-text);
+}
+
+button.dashed-pill:hover:not(:disabled) {
+  border-color: var(--accent-text);
+}

@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { DebugBar } from './components/debug/DebugBar'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon, Logo } from './components/Icon'
+import { LanguageMenu } from './components/LanguageMenu'
+import { t, tn } from './i18n/t'
 import { Tour } from './components/tour/Tour'
-import { formatDate } from './dates'
+import { tripDatesText } from './tripDates'
 import { db } from './db/db'
 import { DEBUG_AVAILABLE } from './debug'
 import { BudgetPage } from './pages/BudgetPage'
@@ -15,6 +17,8 @@ import { IconsPage } from './pages/IconsPage'
 import { OptionsPage } from './pages/OptionsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TripPage } from './pages/TripPage'
+import { TripSettingsPage } from './pages/TripSettingsPage'
+import { UndoDeleteBar } from './components/UndoDeleteBar'
 import { TripsPage } from './pages/TripsPage'
 import { href, useRoute, type Route } from './router'
 import { useApiKey } from './settings'
@@ -36,7 +40,7 @@ function useGoogleKey(): string | null {
 }
 
 /** Pages that use the full width on a computer (trip pages have a sidebar). */
-const WIDE_PAGES: Route['page'][] = ['trip', 'day', 'options', 'budget', 'logbook', 'transit-spike']
+const WIDE_PAGES: Route['page'][] = ['trip', 'day', 'options', 'budget', 'logbook', 'trip-settings', 'transit-spike']
 
 export default function App() {
   const route = useRoute()
@@ -57,14 +61,15 @@ export default function App() {
         </a>
         <span className="app-bar-actions">
           {DEBUG_AVAILABLE && <DebugBar />}
-          <a className="icon-button" href={href({ page: 'settings' })} aria-label="Settings" title="Settings">
+          <LanguageMenu />
+          <a className="icon-button app-settings-link" href={href({ page: 'settings' })} aria-label={t('Settings')} title={t('Settings')}>
             <Icon name="settings" size={20} />
           </a>
         </span>
       </header>
       {!online && (
         <p className="offline-banner small">
-          Offline: showing what is saved on this device. Map, search and route suggestions need internet.
+          {t('Offline: showing what is saved on this device. Map, search and route suggestions need internet.')}
         </p>
       )}
       {online && route.page !== 'settings' && <SyncBanner />}
@@ -74,9 +79,10 @@ export default function App() {
         </ErrorBoundary>
       </main>
       <footer className="app-footer muted small">
-        Map and place data © Google. Transit routes by NAVITIME JAPAN. Station names from Wikidata. Weather by Open-Meteo. Holidays from date-holidays · v. {__APP__.version}
+        {t('Map and place data © Google. Transit routes by NAVITIME JAPAN. Station names from Wikidata. Weather by Open-Meteo. Holidays from date-holidays · v.')} {__APP__.version}
       </footer>
       <Tour />
+      <UndoDeleteBar />
     </div>
   )
 
@@ -97,15 +103,13 @@ function TripBarTitle({ tripId }: { tripId: string }) {
   const trip = useLiveQuery(() => db.trips.get(tripId), [tripId])
   return (
     <span className="app-bar-trip">
-      <a className="icon-button" href={href({ page: 'trips' })} aria-label="All trips">
+      <a className="icon-button" href={href({ page: 'trips' })} aria-label={t('All trips')}>
         <Icon name="back" size={20} />
       </a>
       <a className="app-bar-trip-name" href={href({ page: 'trip', tripId })}>
         <strong>{trip?.name}</strong>
         {trip && (
-          <span className="muted">
-            {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
-          </span>
+          <span className="muted">{tripDatesText(trip)}</span>
         )}
       </a>
     </span>
@@ -120,17 +124,17 @@ function SyncBanner() {
     const count = status.conflicts.length
     return (
       <p className="offline-banner sync-banner small">
-        <span>Sync: {count === 1 ? '1 trip needs' : `${count} trips need`} your choice.</span>
-        <a href={href({ page: 'settings' })}>Choose</a>
+        <span>{tn(count, 'Sync: {n} trip needs your choice.', 'Sync: {n} trips need your choice.')}</span>
+        <a href={href({ page: 'settings' })}>{t('Choose')}</a>
       </p>
     )
   }
   if (status.phase === 'signin') {
     return (
       <p className="offline-banner sync-banner small">
-        <span>Sync paused: the Google sign-in expired.</span>
+        <span>{t('Sync paused: the Google sign-in expired.')}</span>
         <button type="button" onClick={() => void syncNow(true)}>
-          Sign in
+          {t('Sign in')}
         </button>
       </p>
     )
@@ -138,9 +142,9 @@ function SyncBanner() {
   if (status.phase === 'error') {
     return (
       <p className="offline-banner sync-banner small">
-        <span>Sync failed: {status.error}</span>
+        <span>{t('Sync failed: {error}', { error: status.error ?? '' })}</span>
         <button type="button" onClick={() => void syncNow(true)}>
-          Retry
+          {t('Retry')}
         </button>
       </p>
     )
@@ -151,9 +155,9 @@ function SyncBanner() {
 function PageError() {
   return (
     <section className="card">
-      <p>Something went wrong on this page. Your data is safe on this device.</p>
+      <p>{t('Something went wrong on this page. Your data is safe on this device.')}</p>
       <button type="button" onClick={() => location.reload()}>
-        Reload
+        {t('Reload')}
       </button>
     </section>
   )
@@ -173,6 +177,8 @@ function Page({ route, hasGoogleKey }: { route: Route; hasGoogleKey: boolean }) 
       return <BudgetPage tripId={route.tripId} />
     case 'logbook':
       return <LogbookPage tripId={route.tripId} hasGoogleKey={hasGoogleKey} />
+    case 'trip-settings':
+      return <TripSettingsPage tripId={route.tripId} />
     case 'settings':
       return <SettingsPage />
     case 'transit-spike':

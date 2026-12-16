@@ -8,6 +8,7 @@ import { segmentColor } from '../format'
 import { drawnPath, placePinSvg, SOLID_LINE, UNDEFINED_LINE, WALK_DOT, WALK_DOT_OUTER, YOU_LINE, type YouAreHere } from '../mapLines'
 import type { LatLng } from '../routing/types'
 import { useIsDark } from '../theme'
+import { t } from '../i18n/t'
 
 export const DAY_MAP_ID = 'day-map'
 
@@ -70,7 +71,7 @@ export function DayMap({ places, legs, selectedPlaceId, onSelectPlace, onMapClic
           </AdvancedMarker>
         ))}
         {bases.map((base) => (
-          <AdvancedMarker key={`${base.city}|${base.lat},${base.lng}`} position={base} title={`Base in ${base.city}: ${base.name}`} zIndex={-1}>
+          <AdvancedMarker key={`${base.city}|${base.lat},${base.lng}`} position={base} title={t('Base in {city}: {name}', { city: base.city, name: base.name })} zIndex={-1}>
             <span className="base-pin" aria-hidden="true" dangerouslySetInnerHTML={{ __html: baseMarkerSvg(base) }} />
           </AdvancedMarker>
         ))}
@@ -78,7 +79,7 @@ export function DayMap({ places, legs, selectedPlaceId, onSelectPlace, onMapClic
         {drawing && <DraftLayer drawing={drawing} />}
         {pending && (
           // The tapped spot (a place or an empty one), shown while the card below the map asks to add it.
-          <AdvancedMarker position={pending} title="The spot you tapped" zIndex={2500}>
+          <AdvancedMarker position={pending} title={t('The spot you tapped')} zIndex={2500}>
             <span className="map-pin pending-pin" dangerouslySetInnerHTML={{ __html: placePinSvg('+', { selected: true }) }} />
           </AdvancedMarker>
         )}
@@ -199,7 +200,7 @@ function YouLayer({ you }: { you: YouAreHere }) {
     return () => line.setMap(null)
   }, [map, position.lat, position.lng, target.lat, target.lng])
   return (
-    <AdvancedMarker position={{ lat: position.lat, lng: position.lng }} title="You" zIndex={3000}>
+    <AdvancedMarker position={{ lat: position.lat, lng: position.lng }} title={t('You')} zIndex={3000}>
       <span className="you-dot" />
     </AdvancedMarker>
   )

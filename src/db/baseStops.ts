@@ -5,6 +5,7 @@ import { addDays } from '../dates'
 import { db } from './db'
 import type { BaseStop, Day, Place, Stay } from './model'
 import { homeOf, staysOn } from './stays'
+import { t } from '../i18n/t'
 
 /** A stop of a day's route: one of its places, or a base stop (shown as "From base" / "Back to base"). */
 export type RouteStop = Place & { baseStop?: BaseStop }
@@ -66,7 +67,7 @@ export function dayRoute(day: Day, places: Place[]): RouteStop[] {
 
 /** "From base" when the day starts there (first in its route, not the end stop of a day without places), else "Back to base". */
 export function baseStopLabel(routeIndex: number, stop?: BaseStop): string {
-  return routeIndex === 0 && stop?.slot !== 'end' ? 'From base' : 'Back to base'
+  return routeIndex === 0 && stop?.slot !== 'end' ? t('From base') : t('Back to base')
 }
 
 /** Slots after a removed place (at `index` in the day's order) move back one place. */

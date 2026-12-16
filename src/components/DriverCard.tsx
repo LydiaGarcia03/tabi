@@ -9,6 +9,7 @@ import { romanize } from '../i18n/romanize'
 import { fetchLocalNames } from '../places/googlePlaces'
 import { DriverCardContext, localLanguage } from '../places/localNames'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 type Target = { place: Place; stay?: undefined } | { stay: Stay; place?: undefined }
 
@@ -27,7 +28,7 @@ export function DriverCardButton(target: Target) {
   }
   return (
     <>
-      <button type="button" className="ghost icon-button driver-card-button" aria-label={`Show ${name} to a driver`} title="Show to a driver" onClick={show}>
+      <button type="button" className="ghost icon-button driver-card-button" aria-label={t('Show {name} to a driver', { name })} title={t('Show to a driver')} onClick={show}>
         <Icon name="card" size={18} />
       </button>
       {open && createPortal(<DriverCard {...target} onClose={() => setOpen(false)} />, document.body)}
@@ -106,15 +107,15 @@ function DriverCard({ place, stay, onClose }: Target & { onClose: () => void }) 
   return (
     // Computers: a window in the middle of the screen (a click outside closes it); phones: the whole screen (User).
     <div className="driver-card-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-    <div className="driver-card" role="dialog" aria-modal="true" aria-label={`${title}: show to a driver`}>
+    <div className="driver-card" role="dialog" aria-modal="true" aria-label={t('{name}: show to a driver', { name: title })}>
       <div className="driver-card-top">
         <span>{title}</span>
         {!editing && (
           <button type="button" className="ghost driver-card-edit" onClick={() => setEditing(true)}>
-            <Icon name="edit" size={16} /> Edit
+            <Icon name="edit" size={16} /> {t('Edit')}
           </button>
         )}
-        <button type="button" className="ghost icon-button" aria-label="Close" onClick={onClose}>
+        <button type="button" className="ghost icon-button" aria-label={t('Close')} onClick={onClose}>
           <Icon name="close" size={22} />
         </button>
       </div>
@@ -130,10 +131,10 @@ function DriverCard({ place, stay, onClose }: Target & { onClose: () => void }) 
           {nameReading && <p className="driver-card-reading">{nameReading}</p>}
           {!local.address &&
             (fetching === 'yes' ? (
-              <p className="driver-card-hint muted">Getting the address in the local language…</p>
+              <p className="driver-card-hint muted">{t('Getting the address in the local language…')}</p>
             ) : (
               <button type="button" className="link driver-card-hint" onClick={() => setEditing(true)}>
-                {googlePlaceId && !online ? 'No internet: the local address comes once online · Type it' : 'Add the address in the local language'}
+                {googlePlaceId && !online ? t('No internet: the local address comes once online · Type it') : t('Add the address in the local language')}
               </button>
             ))}
         </div>
@@ -197,22 +198,22 @@ function LocalForm({
 
   return (
     <form className="driver-card-form" onSubmit={submit}>
-      <p className="muted small">The name and address as written in the country, for a taxi driver or anyone you ask. Saved on the place, offline.</p>
+      <p className="muted small">{t('The name and address as written in the country, for a taxi driver or anyone you ask. Saved on the place, offline.')}</p>
       {googlePlaceId && language && (
         <div className="row">
           <button type="button" onClick={fromGoogle} disabled={busy || !online}>
-            <Icon name="search" size={16} /> {busy ? 'Getting them…' : 'Get them from Google'}
+            <Icon name="search" size={16} /> {busy ? t('Getting them…') : t('Get them from Google')}
           </button>
-          <span className="muted small">{online ? '1 request' : 'Needs internet'}</span>
+          <span className="muted small">{online ? '1 request' : t('Needs internet')}</span>
         </div>
       )}
       {error && <p className="error small">{error}</p>}
       <label>
-        Address in the local language
+        {t('Address in the local language')}
         <textarea rows={2} value={draft.address ?? ''} onChange={(e) => set('address', e.target.value)} placeholder="東京都新宿区歌舞伎町1-19-1" />
       </label>
       <label>
-        How the address reads
+        {t('How the address reads')}
         <input
           value={draft.addressReading ?? ''}
           onChange={(e) => set('addressReading', e.target.value)}
@@ -220,20 +221,20 @@ function LocalForm({
         />
       </label>
       <label>
-        Name in the local language
+        {t('Name in the local language')}
         <input value={draft.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="ホテルグレイスリー新宿" />
       </label>
       <label>
-        How the name reads
+        {t('How the name reads')}
         <input value={draft.nameReading ?? ''} onChange={(e) => set('nameReading', e.target.value)} placeholder={romanize(draft.name) ?? 'Hoteru Gureisurī Shinjuku'} />
       </label>
-      <p className="muted small">Left empty, the readings are made on the device for Cyrillic, Greek and Korean; for Japanese the address in English stands in.</p>
+      <p className="muted small">{t('Left empty, the readings are made on the device for Cyrillic, Greek and Korean; for Japanese the address in English stands in.')}</p>
       <div className="row">
         <button type="submit" className="primary">
-          Save
+          {t('Save')}
         </button>
         <button type="button" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </form>

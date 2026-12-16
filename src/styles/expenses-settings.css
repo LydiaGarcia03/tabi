@@ -35,6 +35,152 @@
   border-top: 1px solid var(--border);
 }
 
+/* The trip's Settings section (User's choice S1 from a mock, 2026-12-15). */
+.trip-settings,
+.trip-settings-main,
+.trip-settings-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.trip-settings .card > h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.trip-settings .danger-zone {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* In a card of its own, Countries & money needs no rule above it. */
+.card > .countries-money:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.card > .countries-money:first-child h3 {
+  font-size: 1.1rem;
+}
+
+@media (min-width: 900px) {
+  .trip-settings {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .trip-settings-hero {
+    display: none;
+  }
+}
+
+/* Deleting a trip (DeleteTripDialog, User's choice M2). */
+.delete-trip {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 16px;
+}
+
+.delete-trip p {
+  margin: 0;
+}
+
+.delete-trip-tags {
+  gap: 6px;
+}
+
+.delete-trip-backup {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.delete-trip-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 599px) {
+  .delete-trip-actions {
+    flex-direction: column-reverse;
+  }
+
+  .delete-trip-actions button {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
+
+/* "“Lisbon & Porto” deleted · Undo" (User's choice M3, with a thin red line running out on top in place of a ring). */
+.undo-bar {
+  position: fixed;
+  z-index: 60;
+  left: 12px;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 16px;
+  border-radius: var(--radius-sm);
+  background: #2a2521;
+  color: #fff;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+  overflow: hidden;
+}
+
+.undo-bar-time {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation-name: undo-run-out;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes undo-run-out {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.undo-bar-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.undo-bar-button {
+  border: none;
+  background: transparent;
+  color: #f08a82;
+  font-weight: 700;
+}
+
+button.undo-bar-button:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+@media (min-width: 600px) {
+  .undo-bar {
+    right: auto;
+    left: 20px;
+    width: 380px;
+  }
+}
+
 .export-card .row {
   margin-top: 4px;
 }
@@ -312,7 +458,10 @@ button.country-chip.add {
   border-top: 1px solid var(--border);
 }
 
-.country-results button:hover,
+/* The result ↑ ↓ are on (Enter adds it); the mouse moves it too. */
+.country-results button.active,
 .country-results button:focus-visible {
-  background: var(--surface-2);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
+

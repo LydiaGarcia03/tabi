@@ -45,11 +45,26 @@
   font-size: 0.75rem;
   font-weight: 650;
   text-decoration: none;
+  min-width: 0;
+}
+
+/* Five sections on a 360px phone (User, 2026-12-15: no word may be cut): labels on one line, the pill narrows; in
+   every language (short words chosen by User, 2026-12-16) and with Android's bigger fonts the label shrinks with
+   its cell's width ("Itinerário" in a 72px cell), never cut. */
+.bottom-nav a {
+  container-type: inline-size;
+}
+
+.bottom-nav-label {
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: min(1em, 16cqi);
 }
 
 .bottom-nav-icon {
   display: grid;
   place-items: center;
+  max-width: 100%;
   width: 56px;
   height: 30px;
   border-radius: 999px;
@@ -329,7 +344,7 @@ h2 > .city-tag {
   .overview-grid.show-days .overview-side,
   .overview-grid:not(.show-cities) .overview-part[data-tab='cities'],
   .overview-grid:not(.show-checklist) .overview-part[data-tab='checklist'],
-  .overview-grid:not(.show-more) .overview-part[data-tab='more'],
+  .overview-grid:not(.show-notes) .overview-part[data-tab='notes'],
   .overview-side > .budget-link,
   .trip-hero {
     display: none;
@@ -1695,4 +1710,91 @@ a.check-body > .icon {
 .time-off-settings .sheet-actions {
   border-top: 1px solid var(--border);
   padding-top: 12px;
+}
+
+/* --- "Start here" on a new trip (User's choice C2 with C1's pin, 2026-12-15) --------------------------------------- */
+
+.start-here {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.start-here-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.start-here-head strong {
+  font-size: 1.05rem;
+}
+
+/* Always shown (User): closing it hides the guide for good on this trip. */
+button.start-here-close {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.start-here-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.start-here-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.start-here-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.start-here-steps li.now .start-here-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.start-here-steps li.done .start-here-icon {
+  background: color-mix(in srgb, var(--ok) 15%, var(--surface));
+  color: var(--ok);
+}
+
+.start-here-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.start-here-steps li:not(.now) .start-here-text {
+  color: var(--muted);
+}
+
+.start-here-steps li:not(.now) .start-here-text strong {
+  font-weight: 600;
+}
+
+.start-here-action {
+  margin-top: 6px;
+}
+
+/* Computers: the three steps side by side, a band above the two columns. */
+@media (min-width: 900px) {
+  .start-here-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
 }

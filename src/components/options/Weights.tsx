@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Icon } from '../Icon'
 import { Sheet } from '../Sheet'
 import { type Weights } from '../../planning/compare'
+import { t } from '../../i18n/t'
 
 /** A quiet link at the end of the page: how scores are made and the weights, in a sheet. */
 export function WeightsLink({ weights, onChange }: { weights: Weights; onChange: (w: Weights) => void }) {
@@ -9,14 +10,14 @@ export function WeightsLink({ weights, onChange }: { weights: Weights; onChange:
   return (
     <div className="weights-link">
       <button type="button" className="link" onClick={() => setOpen(true)}>
-        <Icon name="settings" size={16} /> How the score works · weights
+        <Icon name="settings" size={16} /> {t('How the score works · weights')}
       </button>
       {open && (
-        <Sheet title="How the score works" onClose={() => setOpen(false)}>
+        <Sheet title={t('How the score works')} onClose={() => setOpen(false)}>
           <WeightsPanel weights={weights} onChange={onChange} />
           <div className="row wrap sheet-actions">
             <button type="button" onClick={() => setOpen(false)}>
-              Close
+              {t('Close')}
             </button>
           </div>
         </Sheet>
@@ -34,8 +35,7 @@ export function WeightsPanel({ weights, onChange }: { weights: Weights; onChange
   return (
     <div className="weights-panel">
       <p className="muted small">
-        Within each group, every option gets 0–100 from how cheap, how close and how highly you rated it, compared with
-        the others. Hotels compare the total for the stay. Choose what matters more:
+        {t('Within each group, every option gets 0–100 from how cheap, how close and how highly you rated it, compared with the others. Hotels compare the total for the stay. Choose what matters more:')}
       </p>
       <div className="weights">
         {sliders.map((s) => (

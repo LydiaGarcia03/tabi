@@ -21,7 +21,11 @@ export const ICON_PATHS = {
   map: 'M9 4L4 6v14l5-2 6 2 5-2V4l-5 2-6-2zM9 4v14M15 6v14',
   drawMap: 'M3 6l4-2 5 2 4-2v6M3 6v13l4-2 4 2M7 4v13M12 6v6.5M13.5 21h2.2l5.4-5.4a1.5 1.5 0 00-2.2-2.2l-5.4 5.4V21z',
   plus: 'M12 5v14M5 12h14',
+  /** A skipped estimate (Budget, User's mock V1, 2026-12-16). */
+  minus: 'M5 12h14',
   info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5.5M12 7.5h.01',
+  // The app's language (User, 2026-12-16: a globe, like Google's "language" symbol): circle, meridian, two parallels.
+  globe: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9c2.6-2.6 3.8-5.6 3.8-9S14.6 5.6 12 3zM3.6 9h16.8M3.6 15h16.8',
   /** The app tour's button (User's choice E from a mock, 2026-11-02). */
   help: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.6 9.3a2.5 2.5 0 014.8 1c0 1.7-2.4 2.2-2.4 3.7M12 17h.01',
   plusCircle:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8M8 12h8',
@@ -32,6 +36,12 @@ export const ICON_PATHS = {
   wallet: 'M4 7h14a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V7zM4 7l11-3v3M16 13.5h.01',
   // Three dots: "More" (the itinerary's tabs on phones); drawn with a heavy stroke (weight) so the dots show.
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  // A note with a folded corner: the itinerary's Notes tab on phones (User's choice S1 from a mock, 2026-12-15).
+  note: 'M5 4h14v12l-4 4H5zM15 20v-4h4M8 9h8M8 13h5',
+  // Up out of a tray: importing a backup (User's choice from a mock, 2026-12-15).
+  upload: 'M12 20V9M8 13l4-4 4 4M5 5h14',
+  // A sheet of paper with a folded corner: a backup file.
+  file: 'M7 3h7l5 5v13H7zM14 3v5h5',
   // A pie chart with one slice out: the Budget page's "Breakdown".
   pie: 'M10 6.5a7 7 0 107 7h-7v-7zM13.5 3v7h7a7 7 0 00-7-7z',
   external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5',

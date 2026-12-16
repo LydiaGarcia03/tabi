@@ -3,12 +3,13 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { db } from '../db/db'
 import type { OptionKind, TripOption } from '../db/model'
 import { addOptionToDay, isFavorite } from '../db/options'
-import { DAY_KINDS, KIND_ICON, KIND_PLURAL } from '../planning/optionKinds'
+import { DAY_KINDS, KIND_ICON, KIND_PLURAL, typeLabel } from '../planning/optionKinds'
 import { Icon } from './Icon'
 import { BlobImage } from './Photos'
 import { useDismiss } from '../useDismiss'
+import { t } from '../i18n/t'
 
-const NO_CITY = 'No city'
+const NO_CITY = t('No city')
 
 interface Props {
   tripId: string
@@ -62,14 +63,14 @@ export function OptionPicker({ tripId, dayId, cities, onAdded }: Props) {
   if (!open) {
     return (
       <button type="button" className="option-picker-open" onClick={() => setOpen(true)}>
-        <Icon name="sparkle" /> Choose from my options
+        <Icon name="sparkle" /> {t('Choose from my options')}
       </button>
     )
   }
 
   return (
     <div className="option-picker">
-      <div className="segmented" role="radiogroup" aria-label="Kind of option">
+      <div className="segmented" role="radiogroup" aria-label={t('Kind of option')}>
         {DAY_KINDS.map((k) => (
           <button
             key={k}
@@ -94,21 +95,21 @@ export function OptionPicker({ tripId, dayId, cities, onAdded }: Props) {
           selected={selected}
           photos={photos}
           inPlan={(o) => o.placeId != null && placeIds.has(o.placeId)}
-          placeholder={`Pick one of the ${KIND_PLURAL[shownKind].toLowerCase()}…`}
+          placeholder={t('Choose one…')}
           onPick={(o) => {
             setOptionId(o.id)
             setError('')
           }}
         />
         <button type="button" className="primary" disabled={!selected} onClick={add}>
-          Add
+          {t('Add')}
         </button>
       </div>
       {error && <p className="error">{error}</p>}
       <p className="muted small">
-        Options without a location can't be added: locate them in Options first.{' '}
+        {t('Options without a location can\'t be added: locate them in Options first.')}{' '}
         <button type="button" className="link" onClick={() => setOpen(false)}>
-          Close
+          {t('Close')}
         </button>
       </p>
     </div>
@@ -127,7 +128,7 @@ function filterGroups(groups: [string, TripOption[]][], query: string): [string,
     .map(([city, options]): [string, TripOption[]] => [
       city,
       options.filter((o) => {
-        const text = fold(`${o.name} ${o.category ?? ''} ${city}`)
+        const text = fold(`${o.name} ${o.category ?? ''} ${o.category ? typeLabel(o.category) : ''} ${city}`)
         return words.every((w) => text.includes(w))
       }),
     ])
@@ -221,17 +222,17 @@ function OptionSelect({
           <input
             type="text"
             role="combobox"
-            aria-label="Filter the options"
+            aria-label={t('Filter the options')}
             aria-expanded="true"
             aria-controls="option-select-list"
             aria-activedescendant={active ? `option-select-${active}` : undefined}
-            placeholder="Type to filter…"
+            placeholder={t('Type to filter…')}
             value={query}
             autoFocus
             onChange={(e) => filter(e.target.value)}
             onKeyDown={onKeyDown}
           />
-          <button type="button" className="ghost icon-button" aria-label="Close the list" onClick={close}>
+          <button type="button" className="ghost icon-button" aria-label={t('Close the list')} onClick={close}>
             <Icon name="up" size={18} />
           </button>
         </div>
@@ -249,7 +250,7 @@ function OptionSelect({
             <>
               <OptionThumb option={selected} photo={photos.get(selected.id)} />
               <span className="option-select-name">{selected.name}</span>
-              {selected.category && <span className="option-select-type">{selected.category}</span>}
+              {selected.category && <span className="option-select-type">{typeLabel(selected.category)}</span>}
             </>
           ) : (
             <span className="option-select-name muted">{placeholder}</span>
@@ -259,13 +260,13 @@ function OptionSelect({
       )}
       {expanded && (
         <ul className="option-select-list" id="option-select-list" role="listbox" ref={list}>
-          {shown.length === 0 && <li className="option-select-empty muted small">Nothing matches “{query.trim()}”.</li>}
+          {shown.length === 0 && <li className="option-select-empty muted small">{t('Nothing matches “{text}”.', { text: query.trim() })}</li>}
           {shown.map(([city, options]) => (
             <li key={city} role="presentation">
               <span className="option-select-city">{city}</span>
               <ul role="group" aria-label={city}>
                 {options.map((o) => {
-                  const note = !located(o) ? 'Not on the map yet' : inPlan(o) ? 'Already in the itinerary' : ''
+                  const note = !located(o) ? t('Not on the map yet') : inPlan(o) ? t('Already in the itinerary') : ''
                   return (
                     <li
                       key={o.id}
@@ -282,7 +283,7 @@ function OptionSelect({
                       <span className="option-select-text">
                         <span className="option-select-name">
                           {isFavorite(o) && (
-                            <span className="status-mark favorite" title="Favorite">
+                            <span className="status-mark favorite" title={t('Favorite')}>
                               <Icon name="star" size={14} filled />
                             </span>
                           )}
@@ -290,7 +291,7 @@ function OptionSelect({
                         </span>
                         {note && <span className="muted small">{note}</span>}
                       </span>
-                      {o.category && <span className="option-select-type">{o.category}</span>}
+                      {o.category && <span className="option-select-type">{typeLabel(o.category)}</span>}
                     </li>
                   )
                 })}

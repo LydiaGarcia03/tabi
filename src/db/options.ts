@@ -2,6 +2,7 @@ import { db } from './db'
 import type { Expense, TripOption } from './model'
 import { deleteExpense } from './expenses'
 import { addPlace, deletePlace } from './trips'
+import { typeLabel } from '../planning/optionKinds'
 
 export async function addOption(input: Omit<TripOption, 'id' | 'createdAt'>): Promise<string> {
   const id = crypto.randomUUID()
@@ -41,7 +42,7 @@ export async function deleteOption(id: string): Promise<void> {
 /** Adds a located option to a day as a place (keeping a link to it) and marks it chosen. */
 export async function addOptionToDay(option: TripOption, dayId: string): Promise<string> {
   if (option.lat == null || option.lng == null) throw new Error('Locate it on the map first.')
-  const notes = [option.category, option.hours, option.notes, option.link].filter(Boolean).join('\n')
+  const notes = [option.category && typeLabel(option.category), option.hours, option.notes, option.link].filter(Boolean).join('\n')
   const placeId = await addPlace(dayId, {
     name: option.name,
     lat: option.lat,

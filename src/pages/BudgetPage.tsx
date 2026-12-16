@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { t } from '../i18n/t'
 import { useMemo } from 'react'
 import { categoryMoney, travelersOf, tripMoney, tripStarted } from '../budget'
 import { TripLayout } from '../components/TripLayout'
@@ -51,7 +52,7 @@ export function BudgetPage({ tripId }: { tripId: string }) {
       {/* Phones: no title (the bottom bar says where you are), like Options. */}
       <header className="hero budget-hero">
         <p className="hero-kicker trip-kicker">{trip.name}</p>
-        <h1>Budget</h1>
+        <h1>{t('Budget')}</h1>
       </header>
       <div className={`budget-grid${started ? ' started' : ''}`}>
         <div className="section budget-money">

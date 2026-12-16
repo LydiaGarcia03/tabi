@@ -82,7 +82,7 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .trip-money-kicker {
@@ -287,6 +287,58 @@
   flex: none;
 }
 
+/* "Book before the trip" grouped by kind (User's choice 2B from a mock, 2026-12-16): a small-caps heading with the
+   kind's icon in its category color, count and subtotal; the items under it, indented, dashed rules between, the
+   date muted after the name. */
+.book-group {
+  margin-top: 8px;
+}
+
+.book-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.book-group-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.book-group-head .icon {
+  color: var(--cat);
+}
+
+.book-group-head .num {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The name never comes closer than 24px to the price (cut with "…"). */
+.money-items.book-items > li {
+  min-height: 36px;
+  padding-left: 20px;
+  border-top: 0;
+  gap: 24px;
+}
+
+.money-items.book-items > li + li {
+  border-top: 1px dashed var(--border);
+}
+
+.book-paid-toggle {
+  padding-top: 8px;
+}
+
 /* A quiet text button ("Show the 3 paid"). */
 .link-quiet {
   all: unset;
@@ -343,6 +395,14 @@
   gap: 6px;
   padding: 10px 0;
   border-top: 1px solid var(--border);
+}
+
+/* Head + bar: a click anywhere folds / unfolds the category (the name keeps its sheet). */
+.estimate-cat-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  cursor: pointer;
 }
 
 .estimate-cat-head {
@@ -568,11 +628,106 @@ button.estimate-chip.add {
   padding-left: 29px;
 }
 
-.estimate-add {
+/* The itinerary's items with what they really cost (1A, 2A, 3A; User 2026-12-16): Estimate and Spent side by side
+   on computers, one amount on phones; a pencil per item (on hover with a mouse, like "Added by you"). */
+/* Computers: fixed columns, the amounts lined up with "Added by you"'s table below. */
+.estimate-table.spent-table.wide {
+  table-layout: fixed;
+}
+
+.estimate-table.spent-table.wide:not(.by-kind) th:nth-child(2) {
+  width: 7.5em;
+}
+
+.estimate-table.spent-table.wide th:nth-child(3) {
+  width: 9.5em;
+}
+
+/* Phones (3A): name (the day under it) · amount · pencil; Transport keeps its Uses. */
+.estimate-table.spent-table:not(.wide) {
+  table-layout: fixed;
+}
+
+.estimate-table.spent-table:not(.wide):not(.by-kind) th:nth-child(2),
+.estimate-table.spent-table.by-kind:not(.wide) th:nth-child(3) {
+  width: 7.5em;
+}
+
+.estimate-table.spent-table:not(.wide) td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.name-with-day {
+  display: grid;
+}
+
+.estimate-table.spent-table.wide td:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* Room for "+R$1.2K R$12,345.67", like "Added by you". */
+.estimate-table.spent-table.wide th:nth-child(4) {
+  width: 12.5em;
+}
+
+/* The pencil (✓ ✕ while a field is open) in a column of its own, set apart from the amounts; as wide as "Added by
+   you"'s, so both tables' columns line up. */
+.estimate-table.spent-table th.spent-actions {
+  width: 40px;
+}
+
+.estimate-table.spent-table.wide th.spent-actions,
+.estimate-table.spent-table.editing th.spent-actions {
+  width: 68px;
+}
+
+.estimate-table td.spent-actions {
+  padding-left: 12px;
+}
+
+.estimate-table.spent-table td {
+  height: 22px;
+}
+
+.estimate-table td.spent-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.spent-table .icon-button {
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+@media (hover: hover) {
+  .spent-table tr:not(:hover) td.spent-actions > .icon-button:not(:focus-visible) {
+    opacity: 0;
+  }
+}
+
+.spent-table .strike {
+  text-decoration: line-through;
+}
+
+.spent-amount {
+  display: inline-grid;
+  justify-items: end;
+}
+
+/* "+ Add an estimate": the app's plain button (border, surface), its icon in the accent color. */
+button.estimate-add {
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  margin-top: 8px;
+  gap: 6px;
+}
+
+button.estimate-add > .icon {
+  color: var(--accent-text);
 }
 
 /* A category dropdown with icons (CategorySelect): the icon in the category's color; laid out like a field. */
@@ -1078,3 +1233,422 @@ button.estimate-currency {
   margin-bottom: 4px;
 }
 
+
+/* --- "Your estimates" in an open category (User's choice V1 from a mock, 2026-12-16) -------------------------------
+   As tight as the estimate table above it (same font, padding and row height: User found the first version too
+   tall and too loose). The circle sits just before the name; changing an amount happens in the amount's place, with
+   fields and buttons no taller than the text row, so nothing moves or gets cut. */
+
+/* "Added by you" once every estimate has its real cost: the itinerary chip's look (User, 2026-12-16: not green). */
+.estimate-chip.additional.spent {
+  border: 0;
+  background: var(--surface-2);
+}
+
+/* Whole: in longer languages it goes under the title rather than breaking ("1 de 1" alone on a line). */
+.your-estimates-sum {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.72rem;
+}
+
+/* Empty = not yet; green ✓ = spent; gray − = skipped. */
+button.spent-circle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent);
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+button.spent-circle:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+button.spent-circle.spent {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+button.spent-circle.skipped {
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--muted) 45%, transparent);
+  color: var(--muted);
+}
+
+.your-estimate-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+button.your-estimate-name {
+  all: unset;
+  display: grid;
+  min-width: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+button.your-estimate-name:hover > span:first-child {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+button.your-estimate-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skipped button.your-estimate-name {
+  color: var(--muted);
+}
+
+/* Short and small ("+R$30", "−R$1.2K"; User, 2026-12-16: thousands beside thousands didn't fit). */
+.estimate-diff {
+  font-size: 0.66rem;
+  font-weight: 650;
+  margin-right: 2px;
+}
+
+.estimate-diff.over {
+  color: var(--alert);
+}
+
+.estimate-diff.under {
+  color: var(--ok);
+}
+
+.your-estimates-table .strike {
+  text-decoration: line-through;
+}
+
+/* A money field the height of a text row: "BRL [ 600 ]". */
+.money-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.72rem;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.money-input:focus-within {
+  border-color: var(--accent);
+}
+
+.money-input input,
+input.row-input {
+  width: 5.5em;
+  min-width: 0;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  text-align: right;
+}
+
+input.row-input {
+  flex: 1;
+  width: auto;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  text-align: left;
+}
+
+input.row-input:focus,
+.money-input input:focus {
+  outline: none;
+}
+
+input.row-input:focus {
+  border-color: var(--accent);
+}
+
+/* A row being changed (User, 2026-12-16: the fields were cramped and off-center): each field fills its cell, a
+   little taller than the text, the currency a small button that switches currency (MoneyField). */
+.money-form {
+  display: flex;
+}
+
+.your-estimate-spend .money-input {
+  width: 9em;
+}
+
+.estimate-table .money-input,
+.your-estimate-spend .money-input {
+  display: flex;
+  height: 28px;
+  padding: 0 4px 0 2px;
+  box-sizing: border-box;
+}
+
+.estimate-table .money-form,
+.estimate-table .money-input {
+  width: 100%;
+}
+
+.estimate-table .money-input input,
+.your-estimate-spend .money-input input {
+  flex: 1;
+  width: auto;
+  height: 26px;
+  padding-right: 4px;
+}
+
+.estimate-table td:has(> .money-input, > .money-form),
+.estimate-table tr.active td {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.estimate-table tr.active input.row-input {
+  height: 28px;
+}
+
+.estimate-table tr.active td.your-estimate-actions,
+.estimate-table td.spent-actions {
+  vertical-align: middle;
+}
+
+.money-input-currency {
+  flex: none;
+  min-height: 0;
+  height: 22px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+button.money-input-currency {
+  cursor: pointer;
+  background: var(--surface-2);
+}
+
+button.money-input-currency:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+/* ✓ ✕ and the pencil / trash: no taller than the row. */
+.your-estimate-buttons {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.your-estimates-table .icon-button,
+.your-estimate-buttons .icon-button {
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+.your-estimates-hint {
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+}
+
+/* Computers: the estimate table's own look (its class), with fixed columns so nothing moves. */
+.your-estimates-table {
+  table-layout: fixed;
+  margin-top: 6px;
+}
+
+.your-estimates-table th:nth-child(2) {
+  width: 9.5em;
+}
+
+/* Room for "+R$1.2K R$12,345.67"; the buttons in a column of their own, set apart (User, 2026-12-16: the amount
+   ran under them). */
+.your-estimates-table th:nth-child(3) {
+  width: 12.5em;
+}
+
+.your-estimates-table th:nth-child(4) {
+  width: 68px;
+}
+
+.your-estimates-table td.your-estimate-actions {
+  padding-left: 12px;
+}
+
+.your-estimates-table td {
+  height: 22px;
+}
+
+.your-estimates-table tr.active td {
+  background: var(--surface-2);
+}
+
+.your-estimates-table tr.skipped td:first-child {
+  color: var(--muted);
+}
+
+.your-estimate-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .your-estimates-table tr:not(:hover):not(.active) .your-estimate-actions .icon-button:not(:focus-visible) {
+    opacity: 0;
+  }
+}
+
+.your-estimate-actions button.danger-hover:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+/* Phones: one row each, in the estimate table's look. */
+.your-estimates {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+
+.your-estimates-title {
+  margin: 0;
+  padding: 6px 10px 4px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.your-estimates-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.your-estimates-list > li {
+  border-top: 1px solid var(--border);
+}
+
+.your-estimate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  padding: 5px 10px;
+}
+
+.your-estimate-row > .your-estimate-name-cell {
+  flex: 1;
+}
+
+.your-estimate-row.active {
+  background: var(--surface-2);
+}
+
+.your-estimate-amount {
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+}
+
+.your-estimate-spend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.your-estimates .your-estimates-hint {
+  padding: 4px 10px 6px;
+  border-top: 1px solid var(--border);
+}
+
+/* Phones, a tap on the name: the fields in the row's place, as tight as possible. */
+.estimate-edit {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+}
+
+.estimate-edit label {
+  display: grid;
+  grid-template-columns: 4.8em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.estimate-edit .money-input {
+  justify-self: start;
+}
+
+.estimate-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 0.78rem;
+}
+
+.estimate-edit-actions .muted {
+  flex: 1;
+  font-size: 0.72rem;
+}
+
+.estimate-edit-actions .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 0;
+  font-size: 0.78rem;
+}
+
+button.danger-text {
+  color: var(--accent-text);
+}
+
+button.small-button {
+  min-height: 0;
+  height: 26px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+}

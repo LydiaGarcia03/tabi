@@ -3,6 +3,7 @@ import { Icon } from '../Icon'
 import { CityDot } from '../DaySelect'
 import { useCityHue } from '../../cityColors'
 import { useDismiss } from '../../useDismiss'
+import { t } from '../../i18n/t'
 
 /**
  * The city filter, styled like the kinds bar next to it; in the city's color once one is chosen.
@@ -51,16 +52,16 @@ export function CityFilter({ city, cities, onChange }: { city: string; cities: s
         className="city-filter-button"
         aria-haspopup="listbox"
         aria-expanded={expanded}
-        aria-label="City"
+        aria-label={t('City')}
         onClick={() => (expanded ? setExpanded(false) : show())}
         onKeyDown={onKeyDown}
       >
         <Icon name="pin" size={16} />
-        <span className="city-filter-name">{city || 'All cities'}</span>
+        <span className="city-filter-name">{city || t('All cities')}</span>
         <Icon name={expanded ? 'up' : 'down'} size={18} />
       </button>
       {expanded && (
-        <ul className="option-select-list city-filter-list" role="listbox" aria-label="City">
+        <ul className="option-select-list city-filter-list" role="listbox" aria-label={t('City')}>
           {values.map((value) => (
             <li
               key={value || 'all'}
@@ -71,7 +72,7 @@ export function CityFilter({ city, cities, onChange }: { city: string; cities: s
               onClick={() => pick(value)}
             >
               {value ? <CityDot city={value} /> : <Icon name="pin" size={16} />}
-              <span className="option-select-name">{value || 'All cities'}</span>
+              <span className="option-select-name">{value || t('All cities')}</span>
               {value === city && <Icon name="check" size={16} />}
             </li>
           ))}

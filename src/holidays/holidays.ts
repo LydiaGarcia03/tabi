@@ -6,10 +6,12 @@
 // A regional holiday counts on a day only when its region is named in the addresses of that city's places
 // ("Kazan, Republic of Tatarstan, Russia"; US / Brazil addresses carry the state code: "CA 94103", "- SP,").
 
+import { LANGUAGE } from '../i18n/language'
 import { useEffect, useMemo, useState } from 'react'
 import type { Day, Place, Stay, Trip } from '../db/model'
 import { staysOn } from '../db/stays'
 import { loadJson, saveJson } from '../settings'
+import { t } from '../i18n/t'
 
 interface HolidayFile {
   from: number
@@ -81,7 +83,7 @@ function regionNamed(code: string, names: string[], text: string, raw: string): 
 
 const countryName = (code: string) => {
   try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code
+    return new Intl.DisplayNames([LANGUAGE], { type: 'region' }).of(code) ?? code
   } catch {
     return code
   }
@@ -161,14 +163,15 @@ export function useTripHolidays(
     .filter((c) => c && storedFile(c))
     .join(',')
   return useMemo(
-    () => (trip && days && places && stays ? computeHolidays(trip, days, places, stays, ready.split(',')) : undefined),
+    // Only the month known (`Trip.monthOnly`): the days have no real dates, so no holiday falls on them yet.
+    () => (trip && days && places && stays ? computeHolidays(trip, days, places, stays, trip.monthOnly ? [] : ready.split(',')) : undefined),
     [trip, days, places, stays, ready],
   )
 }
 
 /** "National holiday" / "Regional holiday · Republic of Tatarstan", with the country when the trip has several. */
 export function holidayKind(holiday: DayHoliday, trip: Trip): string {
-  const kind = holiday.regions ? `Regional holiday · ${holiday.regions.join(', ')}` : 'National holiday'
+  const kind = holiday.regions ? `${t('Regional holiday')} · ${holiday.regions.join(', ')}` : t('National holiday')
   return (trip.countries ?? []).length > 1 ? `${kind} · ${countryName(holiday.country)}` : kind
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 /** Pull a bottom panel down farther than this (px) to close it. */
 const PULL_TO_CLOSE = 90
@@ -10,7 +11,20 @@ const PULL_TO_CLOSE = 90
  * `bottom`: on phones a panel rising from the bottom instead (a handle, the title, no ✕; a tap above it or
  * pulling it down by its handle closes it): the Logbook's settings, GPS help and place details.
  */
-export function Sheet({ title, onClose, bottom, children }: { title: string; onClose: () => void; bottom?: boolean; children: ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  bottom,
+  className,
+  children,
+}: {
+  title: string
+  onClose: () => void
+  bottom?: boolean
+  /** Extra class on the dialog (e.g. `narrow`: a short confirmation, 440px wide on computers). */
+  className?: string
+  children: ReactNode
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -50,7 +64,7 @@ export function Sheet({ title, onClose, bottom, children }: { title: string; onC
   return (
     <dialog
       ref={dialog}
-      className={`sheet${bottom ? ' bottom' : ''}`}
+      className={`sheet${bottom ? ' bottom' : ''}${className ? ` ${className}` : ''}`}
       aria-label={title}
       tabIndex={-1}
       onCancel={(e) => {
@@ -67,7 +81,7 @@ export function Sheet({ title, onClose, bottom, children }: { title: string; onC
     >
       <header className="sheet-bar" {...(bottom ? pullDown : {})}>
         {bottom && <span className="sheet-handle" aria-hidden="true" />}
-        <button type="button" className="ghost icon-button sheet-close" onClick={onClose} aria-label="Close">
+        <button type="button" className="ghost icon-button sheet-close" onClick={onClose} aria-label={t('Close')}>
           <Icon name="close" size={20} />
         </button>
         <h2>{title}</h2>

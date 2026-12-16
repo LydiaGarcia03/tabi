@@ -32,6 +32,7 @@ import { useDismiss } from '../useDismiss'
 import { useFromOption } from '../places/useFromOption'
 import { cleanInside, floorLabel, toInsideDraft } from '../places/floors'
 import { FloorPill, InsidePills } from './InsideFields'
+import { t } from '../i18n/t'
 
 interface Props {
   place: Place
@@ -90,7 +91,7 @@ export function PlaceItem({ place, index, count, currency, currencies, travelers
                 <button
                   type="button"
                   className="place-option-name"
-                  title="See option details"
+                  title={t('See option details')}
                   onClick={(e) => {
                     e.stopPropagation()
                     setDetails(true)
@@ -112,7 +113,7 @@ export function PlaceItem({ place, index, count, currency, currencies, travelers
                     <Icon name="clock" size={14} /> {place.plannedTime}
                   </span>
                 )}
-                {place.visitMinutes != null && <span className="meta">{formatDuration(place.visitMinutes)} visit</span>}
+                {place.visitMinutes != null && <span className="meta">{formatDuration(place.visitMinutes)} {t('visit')}</span>}
                 {hours && (
                   <span className="meta">
                     <Icon name="door" size={14} /> {hours}
@@ -152,8 +153,8 @@ export function PlaceItem({ place, index, count, currency, currencies, travelers
           <button
             type="button"
             className="place-handle ghost"
-            aria-label={`Move “${place.name}”: drag, or use the arrow keys`}
-            title="Drag to change the order"
+            aria-label={t('Move “{name}”: drag, or use the arrow keys', { name: place.name })}
+            title={t('Drag to change the order')}
             {...handle}
           >
             <Icon name="reorder" size={20} />
@@ -210,10 +211,10 @@ function PlaceNameField({ place, onDetails }: { place: Place; onDetails?: () => 
             void updatePlace(place.id, { kind, bookAhead: place.bookAhead && (BOOK_AHEAD_FOR[kind] ?? 'either') })
           }
         />
-        <input ref={input} value={name} aria-label="Name" onChange={(e) => setName(e.target.value)} />
+        <input ref={input} value={name} aria-label={t('Name')} onChange={(e) => setName(e.target.value)} />
       </span>
       {onDetails && (
-        <button type="button" className="place-option-button" title="See option details" aria-label="See option details" onClick={onDetails}>
+        <button type="button" className="place-option-button" title={t('See option details')} aria-label={t('See option details')} onClick={onDetails}>
           <Icon name="external" size={18} />
         </button>
       )}
@@ -275,14 +276,14 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
         <Icon name="clock" size={17} />
         <div className="pe-row pe-when">
           <label className="pill-field">
-            <span className="pill-unit">Arrive</span>
+            <span className="pill-unit">{t('Arrive')}</span>
             <input
               type="time"
               value={place.plannedTime ?? ''}
               onChange={(e) => updatePlace(place.id, { plannedTime: e.target.value || undefined })}
             />
           </label>
-          <label className="pill-field" title="Visit length">
+          <label className="pill-field" title={t('Visit length')}>
             <input
               className="pill-number"
               type="number"
@@ -291,14 +292,14 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
               inputMode="numeric"
               placeholder={String(DEFAULT_VISIT_MINUTES)}
               value={visit}
-              aria-label="Visit (minutes)"
+              aria-label={t('Visit (minutes)')}
               onChange={(e) => setVisit(e.target.value)}
             />
-            <span className="pill-unit">min</span>
+            <span className="pill-unit">{t('min')}</span>
           </label>
           {leaveAt && (
             <span className="pe-until muted small">
-              until <b>{leaveAt}</b>
+              {t('until')} <b>{leaveAt}</b>
             </span>
           )}
         </div>
@@ -309,14 +310,14 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
         <div className="pe-stack">
           <div className="pe-row">
             <span className="small muted pe-address">
-              {place.address ?? 'Custom pin'}{' '}
+              {place.address ?? t('Custom pin')}{' '}
               <button type="button" className="link pe-change" onClick={() => setRelocating(!relocating)}>
-                <Icon name={relocating ? 'close' : 'edit'} size={13} /> {relocating ? 'Cancel' : 'Change'}
+                <Icon name={relocating ? 'close' : 'edit'} size={13} /> {relocating ? t('Cancel') : t('Change')}
               </button>
             </span>
             <FloorPill value={inside} onChange={setInside} />
           </div>
-          {relocating && <LocateSearch onPick={relocate} placeholder="Search a place or paste coordinates" />}
+          {relocating && <LocateSearch onPick={relocate} placeholder={t('Search a place or paste coordinates')} />}
           <InsidePills value={inside} onChange={setInside} />
         </div>
       </div>
@@ -332,13 +333,13 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
                 min="0"
                 step="any"
                 inputMode="decimal"
-                placeholder="Cost"
+                placeholder={t('Cost')}
                 value={cost}
-                aria-label={place.costForGroup ? 'Cost for everyone' : 'Cost per person'}
+                aria-label={place.costForGroup ? t('Cost for everyone') : t('Cost per person')}
                 onChange={(e) => setCost(e.target.value)}
               />
               {costCurrencies.length > 1 ? (
-                <select value={costCurrency} aria-label="Currency" onChange={(e) => changeCurrency(e.target.value)}>
+                <select value={costCurrency} aria-label={t('Currency')} onChange={(e) => changeCurrency(e.target.value)}>
                   {costCurrencies.map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -349,11 +350,11 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
                 <span className="pill-unit pill-currency">{costCurrency}</span>
               )}
             </label>
-            <div className="segmented pe-price-is" role="radiogroup" aria-label="Price is">
+            <div className="segmented pe-price-is" role="radiogroup" aria-label={t('Price is')}>
               {(
                 [
-                  [false, 'Per person'],
-                  [true, 'For everyone'],
+                  [false, t('Per person')],
+                  [true, t('For everyone')],
                 ] as const
               ).map(([group, label]) => (
                 <button
@@ -369,7 +370,7 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
               ))}
             </div>
             {!place.costForGroup && (
-              <label className="pill-field" title="People going">
+              <label className="pill-field" title={t('People going')}>
                 <Icon name="people" size={15} />
                 <input
                   className="pill-number"
@@ -379,14 +380,14 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
                   inputMode="numeric"
                   placeholder={String(travelers)}
                   value={people}
-                  aria-label="People going"
+                  aria-label={t('People going')}
                   onChange={(e) => setPeople(e.target.value)}
                 />
               </label>
             )}
           </div>
           {place.cost && (place.costForGroup || peopleGoing(place.people, travelers) > 1 || travelers > 1) && (
-            <p className="muted small">In the budget: {describePlaceCost(place, travelers)}</p>
+            <p className="muted small">{t('In the budget:')} {describePlaceCost(place, travelers)}</p>
           )}
           <div className="pe-row">
             <label className="check">
@@ -420,8 +421,8 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
         <textarea
           rows={4}
           value={notes}
-          aria-label="Notes"
-          placeholder="History, tickets to have at hand, tips…"
+          aria-label={t('Notes')}
+          placeholder={t('History, tickets to have at hand, tips…')}
           onChange={(e) => setNotes(e.target.value)}
         />
       </div>
@@ -430,30 +431,30 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
         <span />
         <div className="leg-footer place-footer">
           <a className="leg-footer-maps" href={placeUrl(place)} target="_blank" rel="noreferrer">
-            <Icon name="external" size={14} /> <span className="place-footer-wide">Open in </span>Google Maps
+            <Icon name="external" size={14} /> <span className="place-footer-wide">{t('Open in')} </span>{t('Google Maps')}
           </a>
           <span className="place-footer-spacer" />
           <button
             type="button"
             className="link"
             disabled={index === 0}
-            aria-label="Move up"
-            title="Move up"
+            aria-label={t('Move up')}
+            title={t('Move up')}
             onClick={() => movePlaceInDay(place.dayId, place.id, -1)}
           >
             <Icon name="up" size={14} />
-            <span className="place-footer-wide"> Up</span>
+            <span className="place-footer-wide"> {t('Up')}</span>
           </button>
           <button
             type="button"
             className="link"
             disabled={index === count - 1}
-            aria-label="Move down"
-            title="Move down"
+            aria-label={t('Move down')}
+            title={t('Move down')}
             onClick={() => movePlaceInDay(place.dayId, place.id, 1)}
           >
             <Icon name="down" size={14} />
-            <span className="place-footer-wide"> Down</span>
+            <span className="place-footer-wide"> {t('Down')}</span>
           </button>
           <button
             type="button"
@@ -461,7 +462,7 @@ function PlaceEditor({ place, index, count, currency, currencies = [], travelers
             onClick={() => (confirmDelete ? deletePlace(place.id) : setConfirmDelete(true))}
             onBlur={() => setConfirmDelete(false)}
           >
-            <Icon name="trash" size={14} /> {confirmDelete ? 'Tap again to delete' : 'Delete'}
+            <Icon name="trash" size={14} /> {confirmDelete ? t('Tap again to delete') : t('Delete')}
           </button>
         </div>
       </div>
@@ -490,7 +491,7 @@ function KindPicker({ kind, onChange }: { kind: PlaceKind; onChange: (kind: Plac
         <Icon name="down" size={13} />
       </button>
       {open && (
-        <ul className="kind-picker-menu" role="listbox" aria-label="Kind">
+        <ul className="kind-picker-menu" role="listbox" aria-label={t('Kind')}>
           {PLACE_KINDS.map((k) => (
             <li key={k}>
               <button

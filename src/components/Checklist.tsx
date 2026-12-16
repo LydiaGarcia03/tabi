@@ -11,6 +11,7 @@ import { href } from '../router'
 import { useMediaQuery } from '../useMediaQuery'
 import { WIDE } from '../breakpoints'
 import { Icon } from './Icon'
+import { t, tn } from '../i18n/t'
 
 /** A place in the itinerary that needs a reservation or a ticket. */
 export interface PlaceToBook {
@@ -36,7 +37,7 @@ interface ToBook {
 }
 
 const PLACE_ICON: Record<PlaceToBook['place']['bookAhead'], IconName> = { reservation: 'food', ticket: 'ticket', either: 'ticket' }
-const PLACE_KIND: Record<PlaceToBook['place']['bookAhead'], string> = { reservation: 'Table', ticket: 'Ticket', either: 'Ticket or table' }
+const PLACE_KIND: Record<PlaceToBook['place']['bookAhead'], string> = { reservation: t('Table'), ticket: t('Ticket'), either: t('Ticket or table') }
 
 /** What the itinerary has that needs booking: hotels, flights (and transport marked "Booking needed"), tables and tickets. */
 function toBookItems(places: PlaceToBook[], expenses: Expense[]): ToBook[] {
@@ -49,9 +50,9 @@ function toBookItems(places: PlaceToBook[], expenses: Expense[]): ToBook[] {
         icon: 'home',
         name: hotel.name,
         sub: [
-          'Hotel',
+          t('Hotel'),
           hotel.checkIn && hotel.checkOut && `${formatDay(hotel.checkIn)} → ${formatDay(hotel.checkOut)}`,
-          `${hotel.nights} ${hotel.nights === 1 ? 'night' : 'nights'}`,
+          tn(hotel.nights, '{n} night', '{n} nights'),
         ]
           .filter(Boolean)
           .join(' · '),
@@ -104,8 +105,8 @@ function vacationItems(trip: Trip): ToBook[] {
   return periods.map((p, i) => ({
     id: `vacation-${p.from}`,
     icon: 'sun',
-    name: 'Get your vacation approved',
-    sub: `Vacation · ${shortDate(p.from)} → ${shortDate(p.to)} · ${daysBetween(p.from, p.to) + 1} days`,
+    name: t('Get your vacation approved'),
+    sub: `${t('Vacation')} · ${shortDate(p.from)} → ${shortDate(p.to)} · ${tn(daysBetween(p.from, p.to) + 1, '{n} day', '{n} days')}`,
     date: p.from,
     booked: !!p.approved,
     setBooked: (approved) =>
@@ -179,7 +180,7 @@ export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: Plac
       {booking.length > 0 && (
         <div className="to-book">
           <p className="to-book-head">
-            To do · {done.length} of {booking.length} done
+            {t('To do · {n} of {m} done', { n: done.length, m: booking.length })}
           </p>
           <span className={`progress${left.length === 0 ? ' done' : ''}`} aria-hidden="true">
             <span style={{ width: `${(done.length / booking.length) * 100}%` }} />
@@ -187,14 +188,14 @@ export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: Plac
           {left.length > 0 && <ul className="checklist">{left.map(renderBooking)}</ul>}
           {done.length > 0 && (
             <details className="to-book-done">
-              <summary>{done.length} done</summary>
+              <summary>{done.length} {t('done')}</summary>
               <ul className="checklist">{done.map(renderBooking)}</ul>
             </details>
           )}
         </div>
       )}
-      <p className="to-book-head">Reminders</p>
-      {items.length === 0 && <p className="muted small">Things to do or buy: “Book hotels 4–6 months before”, “Pocket Wi-Fi”…</p>}
+      <p className="to-book-head">{t('Reminders')}</p>
+      {items.length === 0 && <p className="muted small">{t('Things to do or buy: “Book hotels 4–6 months before”, “Pocket Wi-Fi”…')}</p>}
       <ul className="checklist">
         {sorted.map((item) => (
           <li key={item.id} className={`check-row${item.done ? ' done' : ''}`}>
@@ -207,13 +208,13 @@ export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: Plac
             <span className="check-body">
               <span className="check-text">
                 <span>{item.text}</span>
-                {item.due && <span className={`small ${!item.done && item.due < now ? 'warning' : 'muted'}`}>by {formatDate(item.due)}</span>}
+                {item.due && <span className={`small ${!item.done && item.due < now ? 'warning' : 'muted'}`}>{t('by {date}', { date: formatDate(item.due) })}</span>}
               </span>
               <button
                 type="button"
                 className="ghost icon-button check-remove"
                 aria-label={`Remove “${item.text}”`}
-                title="Remove"
+                title={t('Remove')}
                 onClick={() => save(items.filter((i) => i.id !== item.id))}
               >
                 <Icon name="close" size={16} />
@@ -223,26 +224,26 @@ export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: Plac
         ))}
       </ul>
       <form className="checklist-add" onSubmit={add}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a reminder…" aria-label="New reminder" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Add a reminder…')} aria-label={t('New reminder')} />
         {/* The due date is optional: a calendar button opens the date picker; the date shows below once chosen. */}
         <button
           type="button"
           className={`icon-button checklist-due${due ? ' set' : ''}`}
-          aria-label="Due date (optional)"
-          title="Due date (optional)"
+          aria-label={t('Due date (optional)')}
+          title={t('Due date (optional)')}
           onClick={() => dueInput.current?.showPicker()}
         >
           <Icon name="calendar" size={18} />
         </button>
         <input ref={dueInput} type="date" className="checklist-due-input" value={due} onChange={(e) => setDue(e.target.value)} tabIndex={-1} aria-hidden="true" />
-        <button type="submit" className="primary icon-button" disabled={!text.trim()} aria-label="Add">
+        <button type="submit" className="primary icon-button" disabled={!text.trim()} aria-label={t('Add')}>
           <Icon name="plus" size={18} />
         </button>
       </form>
       {due && (
         <p className="checklist-due-chosen small muted">
-          By {formatDate(due)}
-          <button type="button" className="link-quiet" onClick={() => setDue('')} aria-label="Remove the due date">
+          {t('By')} {formatDate(due)}
+          <button type="button" className="link-quiet" onClick={() => setDue('')} aria-label={t('Remove the due date')}>
             <Icon name="close" size={14} />
           </button>
         </p>
@@ -257,8 +258,8 @@ export function Checklist({ trip, toBook, expenses }: { trip: Trip; toBook: Plac
     <details className="card disclosure checklist-card" open>
       <summary>
         <span>
-          Checklist
-          {left.length > 0 && <span className="muted small checklist-left"> · {left.length} to do</span>}
+          {t('Checklist')}
+          {left.length > 0 && <span className="muted small checklist-left"> · {left.length} {t('to do')}</span>}
         </span>
       </summary>
       {body}

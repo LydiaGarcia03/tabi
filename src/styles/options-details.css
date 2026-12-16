@@ -35,6 +35,40 @@
   width: 100%;
 }
 
+/* A flight's From / To with the airports list under it (`AirportInput`, User 2026-12-16). The list is at least
+   wide enough for "🇧🇷 Navegantes (NVT)" and the airport's name, even under a narrow field of the route sketch. */
+.airport-input {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.airport-input > input {
+  width: 100%;
+}
+
+.airport-input .airport-list {
+  right: auto;
+  min-width: max(100%, 280px);
+  max-width: min(420px, calc(100vw - 32px));
+  font-weight: normal;
+}
+
+.airport-list .option-select-item {
+  padding: 8px 12px;
+}
+
+.airport-flag {
+  flex: none;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.airport-code {
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .journey-chain {
   display: block;
 }

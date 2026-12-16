@@ -3,6 +3,7 @@ import { searchPlaces, type PlaceResult } from '../places/googlePlaces'
 import { formatCoordinates, parseCoordinates } from '../places/coordinates'
 import { useOnline } from '../useOnline'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 /** A Google place, or a point typed as coordinates (no place id). */
 export type Located = Omit<PlaceResult, 'googlePlaceId'> & { googlePlaceId?: string }
@@ -22,7 +23,7 @@ interface Props {
  * Finds a place on Google to get its location (1 request per search, only on "Search"). Coordinates
  * ("34.679788, 135.601221", 34°40'47.2"N 135°36'04.4"E, a Google Maps link) give that point, with no request.
  */
-export function LocateSearch({ initialQuery = '', onPick, placeholder = 'Search on the map, or paste coordinates…', near, region }: Props) {
+export function LocateSearch({ initialQuery = '', onPick, placeholder = t('Search on the map, or paste coordinates…'), near, region }: Props) {
   const online = useOnline()
   const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<Located[] | null>(null)
@@ -59,16 +60,16 @@ export function LocateSearch({ initialQuery = '', onPick, placeholder = 'Search 
           placeholder={placeholder}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search(e)}
-          aria-label="Search a place"
+          aria-label={t('Search a place')}
         />
         <button type="button" onClick={search} disabled={busy}>
-          {busy ? 'Searching…' : 'Search'}
+          {busy ? t('Searching…') : t('Search')}
         </button>
       </div>
       {error && <p className="error small">{error}</p>}
       {results && (
         <ul className="search-results">
-          {results.length === 0 && <li className="muted">No places found.</li>}
+          {results.length === 0 && <li className="muted">{t('No places found.')}</li>}
           {results.map((r) => (
             <li key={r.googlePlaceId ?? r.name}>
               <div>
@@ -76,7 +77,7 @@ export function LocateSearch({ initialQuery = '', onPick, placeholder = 'Search 
                   <strong>{r.name}</strong>
                 ) : (
                   <strong>
-                    <Icon name="pin" size={15} /> Point at {r.name}
+                    <Icon name="pin" size={15} /> {t('Point at {name}', { name: r.name })}
                   </strong>
                 )}
                 {r.address && <div className="muted small">{r.address}</div>}
@@ -88,7 +89,7 @@ export function LocateSearch({ initialQuery = '', onPick, placeholder = 'Search 
                   setResults(null)
                 }}
               >
-                Use
+                {t('Use')}
               </button>
             </li>
           ))}

@@ -7,7 +7,7 @@ import { baseMarkerSvg } from '../db/stays'
 import type { StayBase, Trip, TripOption } from '../db/model'
 import { formatMoney } from '../format'
 import type { Group, Scored } from '../planning/compare'
-import { DAY_KINDS, KIND_ICON, KIND_PLURAL } from '../planning/optionKinds'
+import { DAY_KINDS, KIND_ICON, KIND_PLURAL, typeLabel } from '../planning/optionKinds'
 import { useIsDark } from '../theme'
 import { useMediaQuery } from '../useMediaQuery'
 import { useOnline } from '../useOnline'
@@ -18,6 +18,7 @@ import { Icon } from './Icon'
 import { formatKm, ItineraryTags, type ItineraryState } from './OptionDetails'
 import { BlobImage } from './Photos'
 import { Stars } from './Stars'
+import { t, tn } from '../i18n/t'
 
 export const OPTIONS_MAP_ID = 'options-map'
 
@@ -186,8 +187,8 @@ export function OptionsMapView({ city, groups, trip, base, photos, inPlan, onOpe
         {provider === 'google' ? (
           <OptionsMapCanvas {...canvas} />
         ) : (
-          <ErrorBoundary fallback={<p className="error">The offline map failed to load. Reload the page to try again.</p>}>
-            <Suspense fallback={<p className="muted small">Loading the offline map…</p>}>
+          <ErrorBoundary fallback={<p className="error">{t('The offline map failed to load. Reload the page to try again.')}</p>}>
+            <Suspense fallback={<p className="muted small">{t('Loading the offline map…')}</p>}>
               <OfflineOptionsMap {...canvas} />
             </Suspense>
           </ErrorBoundary>
@@ -201,16 +202,16 @@ export function OptionsMapView({ city, groups, trip, base, photos, inPlan, onOpe
           <div className="options-map-handle" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
             <span className="options-map-grip" aria-hidden="true" />
             <span className="small">
-              <strong>{items.length === 1 ? '1 option' : `${items.length} options`}</strong>
-              {groups[0]?.reference && <span className="muted"> · distances from {groups[0].reference.name}</span>}
+              <strong>{tn(items.length, '{n} option', '{n} options')}</strong>
+              {groups[0]?.reference && <span className="muted"> {t('· distances from')} {groups[0].reference.name}</span>}
             </span>
           </div>
         )}
         <div ref={list} className="options-map-rows">
-          {wide && groups[0]?.reference && <p className="muted small options-map-note">Distances from {groups[0].reference.name}</p>}
+          {wide && groups[0]?.reference && <p className="muted small options-map-note">{t('Distances from')} {groups[0].reference.name}</p>}
           {unlocated > 0 && (
             <p className="muted small options-map-note">
-              {unlocated === 1 ? "1 option isn't on the map yet" : `${unlocated} options aren't on the map yet`} (no location: Edit → Location)
+              {tn(unlocated, "{n} option isn't on the map yet", "{n} options aren't on the map yet")} {t('(no location: Edit → Location)')}
             </p>
           )}
           {groups.map((group) => (
@@ -273,19 +274,19 @@ function OptionMapRow({
       <span className="options-map-text">
         <span className="options-map-name">
           {isFavorite(option) && (
-            <span className="status-mark favorite" title="Favorite">
+            <span className="status-mark favorite" title={t('Favorite')}>
               <Icon name="star" size={14} filled />
             </span>
           )}
           {option.status === 'chosen' && (
-            <span className="status-mark chosen" title="Chosen">
+            <span className="status-mark chosen" title={t('Chosen')}>
               <Icon name="check" size={14} weight={2.6} />
             </span>
           )}
           {option.name}
         </span>
         <span className="muted small">
-          {[option.category, priceText(option, trip), item.distanceKm != null && formatKm(item.distanceKm), !located && 'not on the map']
+          {[option.category && typeLabel(option.category), priceText(option, trip), item.distanceKm != null && formatKm(item.distanceKm), !located && t('not on the map')]
             .filter(Boolean)
             .join(' · ')}
         </span>
@@ -294,7 +295,7 @@ function OptionMapRow({
       <span className="options-map-side">
         {option.rating != null && <Stars value={option.rating} />}
         {item.score != null && (
-          <span className="options-map-score" title="Score (0–100)">
+          <span className="options-map-score" title={t('Score (0–100)')}>
             {item.score}
           </span>
         )}
@@ -508,7 +509,7 @@ function OptionTip({
       )}
       <span className="option-tip-text">
         <strong>{option.name}</strong>
-        <span className="muted small">{[option.category, priceText(option, trip)].filter(Boolean).join(' · ')}</span>
+        <span className="muted small">{[option.category && typeLabel(option.category), priceText(option, trip)].filter(Boolean).join(' · ')}</span>
         {option.rating != null && <Stars value={option.rating} />}
         <ItineraryTags state={inPlan} />
       </span>
@@ -540,10 +541,10 @@ function FitOptions({ points, covered }: { points: { id: string; lat: number; ln
 function MapMessage({ online }: { online: boolean }) {
   return (
     <div className="card map-unavailable">
-      <p>{online ? 'The map could not load. Reload the page to try again.' : 'No internet: the map is not available. Your options are listed here.'}</p>
+      <p>{online ? t('The map could not load. Reload the page to try again.') : t('No internet: the map is not available. Your options are listed here.')}</p>
       {online && (
         <button type="button" onClick={() => location.reload()}>
-          Reload
+          {t('Reload')}
         </button>
       )}
     </div>
@@ -556,9 +557,9 @@ export function PickCityForMap({ cities, onPick }: { cities: string[]; onPick: (
     <div className="options-map-pick">
       <Icon name="map" size={28} />
       <p>
-        <strong>The map shows one city at a time.</strong>
+        <strong>{t('The map shows one city at a time.')}</strong>
         <br />
-        <span className="muted small">Pick one:</span>
+        <span className="muted small">{t('Pick one:')}</span>
       </p>
       <div className="row wrap options-map-cities">
         {cities.map((city) => (
@@ -583,5 +584,5 @@ function CityButton({ city, onPick }: { city: string; onPick: () => void }) {
 function priceText(option: TripOption, trip: Trip): string {
   if (!option.price) return ''
   if (DAY_KINDS.includes(option.kind)) return formatMoney(pricedTotal(optionPriced(option), travelersOf(trip))!)
-  return option.kind === 'hotel' ? `${formatMoney(option.price)} / night` : formatMoney(option.price)
+  return option.kind === 'hotel' ? t('{amount} / night', { amount: formatMoney(option.price) }) : formatMoney(option.price)
 }

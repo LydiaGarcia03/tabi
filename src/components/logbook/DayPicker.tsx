@@ -4,6 +4,7 @@ import type { Day, Stay } from '../../db/model'
 import { dayCity } from '../../db/stays'
 import { Icon } from '../Icon'
 import { useDismiss } from '../../useDismiss'
+import { t } from '../../i18n/t'
 
 /**
  * The day, as a short dropdown (User's choice B from a mock, 2026-10-27; the line has little room): closed
@@ -27,9 +28,9 @@ export function DayPicker({ days, stays, value, onChange }: { days: Day[]; stays
   const selected = days[index]
   return (
     <div className="logbook-day-picker" ref={root} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-      <button type="button" className="logbook-day-button" aria-haspopup="listbox" aria-expanded={open} aria-label="Day" onClick={() => setOpen(!open)}>
+      <button type="button" className="logbook-day-button" aria-haspopup="listbox" aria-expanded={open} aria-label={t('Day')} onClick={() => setOpen(!open)}>
         <span className="logbook-day-name">
-          {selected ? `Day ${index + 1}` : 'Pick a day'}
+          {selected ? t('Day {n}', { n: index + 1 }) : t('Pick a day')}
           {selected && city(selected.date) && (
             <>
               {' · '}
@@ -59,7 +60,7 @@ export function DayPicker({ days, stays, value, onChange }: { days: Day[]; stays
                 }
               }}
             >
-              <strong>Day {i + 1}</strong>
+              <strong>{t('Day')} {i + 1}</strong>
               <span className="muted small logbook-day-where">
                 {formatDay(d.date)}
                 {city(d.date) && (
@@ -69,7 +70,7 @@ export function DayPicker({ days, stays, value, onChange }: { days: Day[]; stays
                   </>
                 )}
               </span>
-              {d.date === now ? <span className="logbook-today">today</span> : <span />}
+              {d.date === now ? <span className="logbook-today">{t('today')}</span> : <span />}
             </li>
           ))}
         </ul>

@@ -16,9 +16,11 @@ import {
   withLegSummary,
 } from '../planning/journeys'
 import { BaggageBreakdown } from './AirlineGuide'
+import { AirportInput } from './AirportInput'
 import { Icon } from './Icon'
 import { ExtraInfo, JourneyLegsEditor, legsHaveDetails } from './JourneyLegs'
 import { currencyChoices } from '../money/currencies'
+import { t, tn } from '../i18n/t'
 
 /** "+ Connections" with what it does on a second line ("choose the airlines on the way"). */
 function ToggleLink({ sign, label, hint, onClick }: { sign: '+' | '−'; label: string; hint: string; onClick: () => void }) {
@@ -51,7 +53,7 @@ function BookedCheck({ checked, onChange }: { checked: boolean; onChange: (check
   return (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      Booked
+      {t('Booked')}
     </label>
   )
 }
@@ -112,24 +114,24 @@ export function HotelForm({ trip, expense, onSave, onCancel }: FormProps) {
   return (
     <form className="expense-form booking-form" onSubmit={submit}>
       <h4>
-        <Icon name="home" /> Hotel
+        <Icon name="home" /> {t('Hotel')}
       </h4>
       <label>
-        Hotel name
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Hotel Gracery Shinjuku" autoFocus />
+        {t('Hotel name')}
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Type the hotel’s name')} autoFocus />
       </label>
       <div className="field-row">
         <label>
-          Check-in
+          {t('Check-in')}
           <input type="date" value={checkIn} max={checkOut || undefined} onChange={(e) => setCheckIn(e.target.value)} />
         </label>
         <label>
-          Check-out
+          {t('Check-out')}
           <input type="date" value={checkOut} min={checkIn || undefined} onChange={(e) => setCheckOut(e.target.value)} />
         </label>
         {!datesSet && (
           <label>
-            Nights
+            {t('Nights')}
             <input
               type="number"
               min="1"
@@ -142,13 +144,13 @@ export function HotelForm({ trip, expense, onSave, onCancel }: FormProps) {
         )}
       </div>
       {datesSet && (
-        <p className="muted small">{nights > 0 ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : 'Check-out must be after check-in.'}</p>
+        <p className="muted small">{nights > 0 ? tn(nights, '{n} night', '{n} nights') : t('Check-out must be after check-in.')}</p>
       )}
-      <div className="segmented" role="radiogroup" aria-label="Price">
+      <div className="segmented" role="radiogroup" aria-label={t('Price')}>
         {(
           [
-            ['night', 'Price per night'],
-            ['total', 'Total price'],
+            ['night', t('Price per night')],
+            ['total', t('Total price')],
           ] as const
         ).map(([mode, label]) => (
           <button
@@ -165,22 +167,22 @@ export function HotelForm({ trip, expense, onSave, onCancel }: FormProps) {
       </div>
       <div className="field-row">
         <label>
-          {priceMode === 'night' ? 'Per night' : 'Total'}
+          {priceMode === 'night' ? t('Per night') : t('Total')}
           <input type="number" min="0" step="any" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
         </label>
         <CurrencySelect trip={trip} value={currency} onChange={setCurrency} />
       </div>
       {priceMode === 'night' && valid && (
         <p className="small">
-          Total: <strong>{formatMoney({ amount: total, currency })}</strong> ({nights} × {formatMoney({ amount: priceValue, currency })})
+          {t('Total:')} <strong>{formatMoney({ amount: total, currency })}</strong> ({nights} × {formatMoney({ amount: priceValue, currency })})
         </p>
       )}
       <label>
-        Notes
-        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Booking number, breakfast included…" />
+        {t('Notes')}
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('Booking number, breakfast included…')} />
       </label>
       <BookedCheck checked={booked} onChange={setBooked} />
-      <FormButtons valid={valid} label="Save hotel" onCancel={onCancel} />
+      <FormButtons valid={valid} label={t('Save hotel')} onCancel={onCancel} />
     </form>
   )
 }
@@ -220,17 +222,17 @@ export function JourneyForm({ trip, expense, onSave, onCancel }: FormProps) {
       <JourneyFields journey={journey} onChange={setJourney} />
       <div className="field-row">
         <label>
-          Price
+          {t('Price')}
           <input type="number" min="0" step="any" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
         </label>
         <CurrencySelect trip={trip} value={currency} onChange={setCurrency} />
       </div>
       <label>
-        Notes
-        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Booking code, seats, per person…" />
+        {t('Notes')}
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('Booking code, seats, per person…')} />
       </label>
       {needsBooking(journey) && <BookedCheck checked={booked} onChange={setBooked} />}
-      <FormButtons valid={valid} label="Save" onCancel={onCancel} />
+      <FormButtons valid={valid} label={t('Save')} onCancel={onCancel} />
     </form>
   )
 }
@@ -255,15 +257,15 @@ export function JourneyFields({
   const isFlight = journey.mode === 'flight'
   const hasLegs = !!journey.legs?.length
   const [details, setDetails] = useState(!planning || !!journey.time || !!journey.number || legsHaveDetails(journey))
-  const numberLabel = isFlight ? 'Flight number' : journey.mode === 'shinkansen' || journey.mode === 'train' ? 'Train' : 'Number'
-  const detailsLabel = 'Extra info'
+  const numberLabel = isFlight ? t('Flight number') : journey.mode === 'shinkansen' || journey.mode === 'train' ? t('Train') : t('Number')
+  const detailsLabel = t('Extra info')
   const detailsHint = hasLegs
     ? isFlight
-      ? 'times, flight numbers, aircraft, layovers'
-      : 'times, numbers and layovers'
+      ? t('times, flight numbers, aircraft, layovers')
+      : t('times, numbers and layovers')
     : isFlight
-      ? 'departure time, flight number'
-      : `departure time and ${numberLabel.toLowerCase()}`
+      ? t('departure time, flight number')
+      : t('departure time and {what}', { what: numberLabel.toLowerCase() })
   // With legs, the main airline is picked among theirs (the one flown longest by default).
   const airline = isFlight ? findAirline(hasLegs ? withLegSummary(journey).carrier : journey.carrier) : undefined
 
@@ -271,12 +273,12 @@ export function JourneyFields({
   const toggles = (
     <div className="journey-more">
       {hasLegs ? (
-        <ToggleLink sign="−" label="Connections" hint={isFlight ? 'back to a direct flight' : 'back to a direct journey'} onClick={() => onChange(mergeLegs(journey))} />
+        <ToggleLink sign="−" label={t('Connections')} hint={isFlight ? t('back to a direct flight') : t('back to a direct journey')} onClick={() => onChange(mergeLegs(journey))} />
       ) : (
         <ToggleLink
           sign="+"
-          label="Connections"
-          hint={isFlight ? 'choose the airlines on the way' : 'the stretches on the way'}
+          label={t('Connections')}
+          hint={isFlight ? t('choose the airlines on the way') : t('the stretches on the way')}
           onClick={() => onChange(splitIntoLegs(journey))}
         />
       )}
@@ -287,7 +289,7 @@ export function JourneyFields({
           <ToggleLink
             sign="−"
             label={detailsLabel}
-            hint={`hide and clear the ${detailsHint}`}
+            hint={t('hide and clear the {what}', { what: detailsHint })}
             onClick={() => {
               setDetails(false)
               onChange(withoutDetails(journey))
@@ -307,7 +309,7 @@ export function JourneyFields({
           ))}
         </datalist>
       )}
-      <div className="segmented" role="radiogroup" aria-label="Mode">
+      <div className="segmented" role="radiogroup" aria-label={t('Mode')}>
         {JOURNEY_MODES.map((m) => (
           <button
             key={m}
@@ -322,7 +324,7 @@ export function JourneyFields({
         ))}
       </div>
       <label>
-        {hasLegs ? 'Date of the first departure' : 'Date'}
+        {hasLegs ? t('Date of the first departure') : t('Date')}
         <input type="date" value={journey.date ?? ''} onChange={(e) => set({ date: e.target.value || undefined })} />
       </label>
       {hasLegs ? (
@@ -331,27 +333,35 @@ export function JourneyFields({
         <>
           <div className="field-row">
             <label>
-              From
-              <input value={journey.from} onChange={(e) => set({ from: e.target.value })} placeholder={isFlight ? 'Navegantes (NVT)' : 'Shin-Osaka'} />
+              {t('From')}
+              {isFlight ? (
+                <AirportInput value={journey.from} onChange={(text) => set({ from: text })} placeholder={t('Type a city or airport')} />
+              ) : (
+                <input value={journey.from} onChange={(e) => set({ from: e.target.value })} placeholder={t('Type a city or station')} />
+              )}
             </label>
             <label>
-              To
-              <input value={journey.to} onChange={(e) => set({ to: e.target.value })} placeholder={isFlight ? 'Osaka (KIX)' : 'Tokyo'} />
+              {t('To')}
+              {isFlight ? (
+                <AirportInput value={journey.to} onChange={(text) => set({ to: text })} placeholder={t('Type a city or airport')} />
+              ) : (
+                <input value={journey.to} onChange={(e) => set({ to: e.target.value })} placeholder={t('Type a city or station')} />
+              )}
             </label>
           </div>
           {toggles}
           <div className="field-row">
             <label>
-              {isFlight ? 'Airline' : 'Operator'}
+              {isFlight ? t('Airline') : t('Operator')}
               <input
                 value={journey.carrier ?? ''}
                 list={isFlight ? 'airline-names' : undefined}
                 onChange={(e) => set({ carrier: e.target.value })}
-                placeholder={isFlight ? 'Emirates' : 'JR Central'}
+                placeholder={isFlight ? t('Type or choose the airline') : t('Type the company')}
               />
             </label>
             <label>
-              Total time (hours)
+              {t('Total time (hours)')}
               <input
                 type="number"
                 min="0"
@@ -366,22 +376,22 @@ export function JourneyFields({
             <ExtraInfo show={planning}>
               <div className="field-row">
                 <label>
-                  Departure time
+                  {t('Departure time')}
                   <input type="time" value={journey.time ?? ''} onChange={(e) => set({ time: e.target.value || undefined })} />
                 </label>
                 <label>
                   {numberLabel}
-                  <input value={journey.number ?? ''} onChange={(e) => set({ number: e.target.value })} placeholder={isFlight ? 'EK262' : 'Nozomi 21'} />
+                  <input value={journey.number ?? ''} onChange={(e) => set({ number: e.target.value })} placeholder={isFlight ? t('As on the ticket') : t('Train or bus number')} />
                 </label>
               </div>
             </ExtraInfo>
           )}
-          {journey.stops && <p className="muted small">Connections noted: {journey.stops}.</p>}
+          {journey.stops && <p className="muted small">{t('Connections noted:')} {journey.stops}.</p>}
         </>
       )}
       <div className="field-row">
         <label>
-          Class
+          {t('Class')}
           <input value={journey.cabin ?? ''} list={`cabins-${journey.mode}`} onChange={(e) => set({ cabin: e.target.value })} />
           <datalist id={`cabins-${journey.mode}`}>
             {CABIN_HINTS[journey.mode].map((c) => (
@@ -392,12 +402,12 @@ export function JourneyFields({
         {/* Options keep their fares (with prices) in their own table. */}
         {isFlight && !planning && (
           <label>
-            Fare
+            {t('Fare')}
             <input
               value={journey.fare ?? ''}
               list="fare-names"
               onChange={(e) => set({ fare: e.target.value })}
-              placeholder="Saver, Classic, Light…"
+              placeholder={t('The fare’s name, if any')}
             />
             {airline && (
               <datalist id="fare-names">
@@ -414,7 +424,7 @@ export function JourneyFields({
       {!isFlight && (
         <label className="check">
           <input type="checkbox" checked={needsBooking(journey)} onChange={(e) => set({ bookingNeeded: e.target.checked })} />
-          Booking needed
+          {t('Booking needed')}
         </label>
       )}
     </>
@@ -425,7 +435,7 @@ function CurrencySelect({ trip, value, onChange }: { trip: Trip; value: string; 
   const currencies = currencyChoices(trip, value)
   return (
     <label>
-      Currency
+      {t('Currency')}
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {currencies.map((c) => (
           <option key={c}>{c}</option>
@@ -442,7 +452,7 @@ function FormButtons({ valid, label, onCancel }: { valid: boolean; label: string
         {label}
       </button>
       <button type="button" onClick={onCancel}>
-        Cancel
+        {t('Cancel')}
       </button>
     </div>
   )

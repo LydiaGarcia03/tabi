@@ -10,6 +10,7 @@ import { deleteExampleTrip, ensureExampleTrip, type ExampleTrip } from '../../to
 import { requestNewTrip, setTour, TOUR_STEPS, tourSeen, useTour } from '../../tour/tour'
 import { useMediaQuery } from '../../useMediaQuery'
 import { Icon } from '../Icon'
+import { t } from '../../i18n/t'
 
 export function Tour() {
   const wide = useMediaQuery(SIDEBAR)
@@ -24,7 +25,7 @@ export function Tour() {
   switch (tour.phase) {
     case 'closed':
       return (
-        <button type="button" className="tour-button" aria-label="Tour of the app" title="Tour" onClick={() => setTour({ phase: 'intro' })}>
+        <button type="button" className="tour-button" aria-label={t('Tour of the app')} title={t('Tour')} onClick={() => setTour({ phase: 'intro' })}>
           <Icon name="help" size={24} />
         </button>
       )
@@ -76,17 +77,16 @@ function TourIntro({ starting }: { starting: boolean }) {
 
   return (
     <TourModal icon={<ToriiMark />} labelledBy="tour-intro-title">
-      <h2 id="tour-intro-title">Welcome to {__APP__.name}</h2>
+      <h2 id="tour-intro-title">{t('Welcome to {name}', { name: __APP__.name })}</h2>
       <p>
-        To show you around, we’ll use an example trip, <strong>Japan in spring</strong>. It stays in your trips afterwards, so you
-        can explore it or delete it.
+        <Bold text={t('To show you around, we’ll use an example trip, {name}. It stays in your trips afterwards, so you can explore it or delete it.')} name={t('Japan in spring')} />
       </p>
-      {error && <p className="error small">The example trip couldn’t be saved on this device. Try again.</p>}
+      {error && <p className="error small">{t('The example trip couldn’t be saved on this device. Try again.')}</p>}
       <button type="button" className="primary" disabled={starting} onClick={() => void start()} autoFocus>
-        {starting ? 'Getting it ready…' : 'Start the tour'}
+        {starting ? t('Getting it ready…') : t('Start the tour')}
       </button>
       <button type="button" className="link tour-later" onClick={close}>
-        Skip for now
+        {t('Skip for now')}
       </button>
     </TourModal>
   )
@@ -105,13 +105,13 @@ function TourEnd() {
 
   return (
     <TourModal icon={<Icon name="check" size={34} weight={2.6} />} labelledBy="tour-end-title">
-      <h2 id="tour-end-title">That’s the tour!</h2>
+      <h2 id="tour-end-title">{t('That’s the tour!')}</h2>
       <p>
-        The example trip <strong>Japan in spring</strong> is in your trips. Open it any time to see how a planned trip looks.
+        <Bold text={t('The example trip {name} is in your trips. Open it any time to see how a planned trip looks.')} name={t('Japan in spring')} />
       </p>
       <div className="tour-end-actions">
         <button type="button" disabled={busy} onClick={() => void deleteExample()}>
-          Delete the example
+          {t('Delete the example')}
         </button>
         <button
           type="button"
@@ -124,11 +124,23 @@ function TourEnd() {
             close()
           }}
         >
-          Create my trip
+          {t('Create my trip')}
         </button>
       </div>
-      <p className="muted small tour-replay">Replay the tour from the ? button.</p>
+      <p className="muted small tour-replay">{t('Replay the tour from the ? button.')}</p>
     </TourModal>
+  )
+}
+
+/** A sentence with the example trip's name in bold where its text has "{name}". */
+function Bold({ text, name }: { text: string; name: string }) {
+  const [before, after = ''] = text.split('{name}')
+  return (
+    <>
+      {before}
+      <strong>{name}</strong>
+      {after}
+    </>
   )
 }
 
@@ -273,7 +285,7 @@ function TourSteps({ step, example }: { step: number; example: ExampleTrip }) {
         tabIndex={-1}
       >
         <p className="muted small">
-          {current.chapter} · {step + 1} of {TOUR_STEPS.length}
+          {t('{chapter} · {n} of {m}', { chapter: current.chapter, n: step + 1, m: TOUR_STEPS.length })}
         </p>
         <h2 id="tour-step-title">{current.title}</h2>
         {current.text && <p>{current.text}</p>}
@@ -296,15 +308,15 @@ function TourSteps({ step, example }: { step: number; example: ExampleTrip }) {
         {current.after && <p>{current.after}</p>}
         <div className="tour-card-actions">
           <button type="button" className="link tour-skip" onClick={close}>
-            Skip tour
+            {t('Skip tour')}
           </button>
           {step > 0 && (
             <button type="button" onClick={back}>
-              Back
+              {t('Back')}
             </button>
           )}
           <button type="button" className="primary" onClick={next}>
-            {last ? 'Finish' : 'Next'}
+            {last ? t('Finish') : t('Next')}
           </button>
         </div>
       </div>

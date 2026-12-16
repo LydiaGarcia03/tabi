@@ -6,6 +6,7 @@ import { MAX_MIDDLE_POINTS, snapToStreets } from '../routing/googleProvider'
 import { RouteProviderError } from '../routing/types'
 import { InfoTip } from './InfoTip'
 import { LineColorPicker } from './LineColorPicker'
+import { t, tn } from '../i18n/t'
 
 interface Props {
   drawing: Drawing
@@ -49,21 +50,21 @@ export function DrawToolbar({ drawing, onChange }: Props) {
     <div className="card draw-toolbar">
       {/* Compact: the whole box should fit under the map without scrolling the page. */}
       <div className="row between draw-toolbar-head">
-        <strong>Drawing: {MODE_LABEL[drawing.mode]}</strong>
+        <strong>{t('Drawing:')} {MODE_LABEL[drawing.mode]}</strong>
         <span className="small muted">
-          {points.length} point{points.length === 1 ? '' : 's'}
+          {tn(points.length, '{n} point', '{n} points')}
           {drawing.snapped && (
             <>
               {' '}
-              · follows streets: {formatDistance(drawing.snapped.distanceMeters)}, {formatDuration(drawing.snapped.durationMinutes)}
+              · {t('follows streets: {distance}, {time}', { distance: formatDistance(drawing.snapped.distanceMeters), time: formatDuration(drawing.snapped.durationMinutes) })}
             </>
           )}
         </span>
       </div>
       <p className="small muted">
-        {drawing.start ? 'Starts at the green dot. ' : 'Tap where it starts. '}
-        Tap the map to add points{drawing.end ? '; it ends at the red dot.' : ', the last one where this step ends.'}
-        {!travelMode && ' Trains, subways and ferries are drawn as straight lines: tap along the tracks.'}
+        {drawing.start ? (t('Starts at the green dot.') + ' ') : (t('Tap where it starts.') + ' ')}
+        {t('Tap the map to add points')}{drawing.end ? ('; ' + t('it ends at the red dot.')) : (', ' + t('the last one where this step ends.'))}
+        {!travelMode && (' ' + t('Trains, subways and ferries are drawn as straight lines: tap along the tracks.'))}
       </p>
       {drawing.origin && (
         <label className="small row">
@@ -94,14 +95,14 @@ export function DrawToolbar({ drawing, onChange }: Props) {
               })
             }
           />
-          End at {drawing.destination.name}
+          {t('End at {name}', { name: drawing.destination.name })}
         </label>
       )}
       {drawing.mode !== 'walk' && (
         <LineColorPicker mode={drawing.mode} color={drawing.color} onChange={(color) => onChange({ ...drawing, color })} />
       )}
       {tooManyPoints && (
-        <p className="error">Following streets allows at most {MAX_MIDDLE_POINTS} points between start and end.</p>
+        <p className="error">{t('Following streets allows at most {n} points between start and end.', { n: MAX_MIDDLE_POINTS })}</p>
       )}
       {error && <p className="error">{error}</p>}
       <div className="row wrap">
@@ -110,28 +111,28 @@ export function DrawToolbar({ drawing, onChange }: Props) {
           disabled={drawing.taps.length === 0}
           onClick={() => onChange({ ...drawing, taps: drawing.taps.slice(0, -1), snapped: undefined })}
         >
-          Undo point
+          {t('Undo point')}
         </button>
         <button
           type="button"
           disabled={drawing.taps.length === 0}
           onClick={() => onChange({ ...drawing, taps: [], snapped: undefined })}
         >
-          Clear
+          {t('Clear')}
         </button>
         {travelMode && (
           <span className="row draw-follow">
             <button type="button" disabled={busy || points.length < 2 || tooManyPoints || !!drawing.snapped} onClick={followStreets}>
-              {busy ? 'Asking Google…' : 'Follow streets'}
+              {busy ? t('Asking Google…') : t('Follow streets')}
             </button>
-            <InfoTip label="About Follow streets">“Follow streets” uses 1 Google request.</InfoTip>
+            <InfoTip label={t('About Follow streets')}>{t('“Follow streets” uses 1 Google request.')}</InfoTip>
           </span>
         )}
         <button type="button" className="primary" disabled={points.length < 2} onClick={save}>
-          Save
+          {t('Save')}
         </button>
         <button type="button" onClick={() => onChange(null)}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>

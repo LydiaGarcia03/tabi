@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AirlineGuideTable } from '../components/AirlineGuide'
 import { Icon } from '../components/Icon'
 import { findAirline } from '../data/airlines'
@@ -25,6 +25,7 @@ import { itineraryState } from '../components/options/itinerary'
 import { OptionGroup } from '../components/options/OptionGroup'
 import { WeightsLink } from '../components/options/Weights'
 import { NotFound } from './TripPage'
+import { t, tn } from '../i18n/t'
 
 const WEIGHTS_KEY = 'tabi.compareWeights'
 /** "Show map" on the Options page, remembered on this device. */
@@ -114,6 +115,8 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       .filter((g) => g.items.length > 0)
   }, [trip, options, stays, kind, city, showDiscarded, weights, words])
 
+  const { measure: measureToolbar, squeeze } = useToolbarFit()
+
   if (trip === undefined || !options || !stays || !days || !placeIds || !expenseIds || !bookedIds || !photos) return null
   if (!trip) return <NotFound />
 
@@ -170,12 +173,12 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       type="button"
       className={`options-map-toggle${mapOn ? ' on' : ''}`}
       aria-pressed={mapOn}
-      aria-label="Map"
-      title={mapOn ? 'Hide map' : 'Show map'}
+      aria-label={t('Map')}
+      title={mapOn ? t('Hide map') : t('Show map')}
       onClick={() => setMapOn(!mapOn)}
     >
       {/* Phones: the icon only, a toggle (highlighted while the map is shown). */}
-      <Icon name="map" size={16} /> <span className="options-map-toggle-label">{mapOn ? 'Hide map' : 'Show map'}</span>
+      <Icon name="map" size={16} /> <span className="options-map-toggle-label">{mapOn ? t('Hide map') : t('Show map')}</span>
     </button>
   )
 
@@ -184,8 +187,8 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       type="button"
       className={`options-search-toggle${searching ? ' on' : ''}`}
       aria-pressed={searching}
-      aria-label="Search options"
-      title={searching ? 'Close the search' : 'Search options'}
+      aria-label={t('Search options')}
+      title={searching ? t('Close the search') : t('Search options')}
       onClick={() => (searching ? closeSearch() : setSearching(true))}
     >
       <Icon name="search" size={16} />
@@ -200,8 +203,8 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
           type="search"
           autoFocus
           value={query}
-          placeholder={phone ? 'Search options' : 'Search options: name, type, city, notes'}
-          aria-label="Search options"
+          placeholder={phone ? t('Search options') : t('Search options: name, type, city, notes')}
+          aria-label={t('Search options')}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -210,13 +213,13 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
             }
           }}
         />
-        <button type="button" className="ghost icon-button" aria-label="Close the search" title="Close the search" onClick={closeSearch}>
+        <button type="button" className="ghost icon-button" aria-label={t('Close the search')} title={t('Close the search')} onClick={closeSearch}>
           <Icon name="close" size={14} />
         </button>
       </label>
       {words.length > 0 && !phone && (
         <span className="muted small options-search-count">
-          <strong>{found}</strong> {found === 1 ? 'result' : 'results'}
+          <strong>{found}</strong> {found === 1 ? t('result') : t('results')}
           {city && ` in ${city}`}
         </span>
       )}
@@ -233,15 +236,15 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
               <CityFilter city={city} cities={cities} onChange={setCity} />
               {mapToggle}
               {searchToggle}
-              <button type="button" className="primary options-add" aria-label="Add option" title="Add option" onClick={() => setOpen('new')}>
+              <button type="button" className="primary options-add" aria-label={t('Add option')} title={t('Add option')} onClick={() => setOpen('new')}>
                 <Icon name="plus" size={20} />
               </button>
             </div>
             {searchRow}
           </div>
-          <div className="options-tabs" role="tablist" aria-label="Kind">
+          <div className="options-tabs" role="tablist" aria-label={t('Kind')}>
             <button type="button" role="tab" aria-selected={kind === 'all'} className={kind === 'all' ? 'active' : ''} onClick={() => setKind('all')}>
-              <strong>All</strong>
+              <strong>{t('All')}</strong>
               <span>{OPTION_KINDS.reduce((sum, k) => sum + counts[k], 0)}</span>
             </button>
             {OPTION_KINDS.map((k) => (
@@ -265,22 +268,22 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
         <header className="hero row between">
           <span>
             <p className="hero-kicker trip-kicker">{trip.name}</p>
-            <h1>Options</h1>
+            <h1>{t('Options')}</h1>
           </span>
           <button type="button" className="primary" onClick={() => setOpen('new')}>
-            <Icon name="plus" /> Add option
+            <Icon name="plus" /> {t('Add option')}
           </button>
         </header>
       )}
       {!compact && !phone && (
         <p className="muted small options-intro">
-          Options to consider for your trip. <Icon name="star" size={14} /> marks a favorite, <Icon name="check" size={14} />{' '}
-          adds it to the itinerary, <Icon name="close" size={14} /> discards it.
+          {t('Options to consider for your trip.')} <Icon name="star" size={14} /> {t('marks a favorite,')} <Icon name="check" size={14} />{' '}
+          {t('adds it to the itinerary,')} <Icon name="close" size={14} /> {t('discards it.')}
         </p>
       )}
 
       {planning && (
-        <Sheet title="Flight planner" onClose={() => setPlanning(false)}>
+        <Sheet title={t('Flight planner')} onClose={() => setPlanning(false)}>
           <FlightPlanner
             trip={trip}
             onSaved={() => {
@@ -292,7 +295,7 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       )}
 
       {open === 'new' && (
-        <Sheet key="new" title="New option" onClose={() => setOpen(null)}>
+        <Sheet key="new" title={t('New option')} onClose={() => setOpen(null)}>
           <OptionForm
             trip={trip}
             cities={cities}
@@ -325,15 +328,15 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       )}
 
       {!phone && (
-        <div className="options-searchbox">
+        <div className={`options-searchbox${squeeze > 0 ? ' tight' : ''}${squeeze > 1 ? ' tighter' : ''}`} ref={measureToolbar}>
         <div className="options-toolbar">
           {/* Kinds and city on one line (the city at its right end); the map and discarded switches after them. */}
           <div className="options-filters">
             {/* The kinds with "Show discarded" (small) right after them; the city at the line's end (User). */}
             <span className="options-filters-start">
-              <div className="segmented" role="tablist" aria-label="Kind">
+              <div className="segmented" role="tablist" aria-label={t('Kind')}>
                 <button type="button" role="tab" aria-selected={kind === 'all'} className={kind === 'all' ? 'active' : ''} onClick={() => setKind('all')}>
-                  All
+                  {t('All')}
                 </button>
                 {OPTION_KINDS.map((k) => (
                   <button
@@ -353,15 +356,15 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
               </div>
               <label className="check options-discarded">
                 <input type="checkbox" role="switch" className="toggle" checked={showDiscarded} onChange={(e) => setShowDiscarded(e.target.checked)} />
-                Show discarded
+                {t('Show discarded')}
               </label>
             </span>
             <span className="options-filters-end">
               {searchToggle}
               <CityFilter city={city} cities={cities} onChange={setCity} />
+              {mapToggle}
             </span>
           </div>
-          <div className="row wrap options-switches">{mapToggle}</div>
         </div>
         {searchRow}
         </div>
@@ -371,12 +374,12 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
         <section className="card planner-entry">
           <span>
             <strong>
-              <Icon name="plane" size={16} /> Flight planner
+              <Icon name="plane" size={16} /> {t('Flight planner')}
             </strong>
-            <span className="muted small">Build and rank itineraries with the airlines and connections you accept.</span>
+            <span className="muted small">{t('Build and rank itineraries with the airlines and connections you accept.')}</span>
           </span>
           <button type="button" className="primary" onClick={() => setPlanning(true)}>
-            Plan flights
+            {t('Plan flights')}
           </button>
         </section>
       )}
@@ -398,7 +401,7 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       {groups.length === 0 &&
         (words.length > 0 ? (
           <section className="empty-state">
-            <p>Nothing matches “{query.trim()}”{kind !== 'all' && ` in ${KIND_PLURAL[kind].toLowerCase()}`}.</p>
+            <p>{kind !== 'all' ? t('Nothing matches “{text}” in {kind}.', { text: query.trim(), kind: KIND_PLURAL[kind].toLowerCase() }) : t('Nothing matches “{text}”.', { text: query.trim() })}</p>
             {kind !== 'all' && OPTION_KINDS.some((k) => counts[k] > 0) && (
               <p className="muted small">
                 {OPTION_KINDS.filter((k) => counts[k] > 0)
@@ -409,8 +412,8 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
           </section>
         ) : (
           <section className="empty-state">
-            <p>Nothing here yet.</p>
-            <p className="muted small">Add the hotels, restaurants and places you're considering to compare them.</p>
+            <p>{t('Nothing here yet.')}</p>
+            <p className="muted small">{t('Add the hotels, restaurants and places you\'re considering to compare them.')}</p>
           </section>
         ))}
 
@@ -423,7 +426,7 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       {phone && (showDiscarded || discarded > 0) && (
         <p className="discarded-toggle">
           <button type="button" className="link" onClick={() => setShowDiscarded(!showDiscarded)}>
-            {showDiscarded ? 'Hide discarded' : `${discarded} discarded hidden · Show`}
+            {showDiscarded ? t('Hide discarded') : `${tn(discarded, '{n} discarded hidden', '{n} discarded hidden')} · ${t('Show')}`}
           </button>
         </p>
       )}
@@ -433,4 +436,33 @@ export function OptionsPage({ tripId, kind: linkedKind, hasGoogleKey }: { tripId
       {(kind === 'transport' || (kind === 'all' && counts.transport > 0)) && <AirlineGuideTable highlight={myAirlines} />}
     </TripLayout>
   )
+}
+
+/**
+ * The computer's filter line stays one line in every language (User, 2026-12-16: the map button must not drop below):
+ * when it doesn't fit, the map button shows only its icon (squeeze 1); still too long, the kinds not chosen show only
+ * their icon and count (squeeze 2; their names stay in the tooltip). Measured whenever the box or a part of the line
+ * changes size; when the box's width changes it starts again from 0.
+ */
+function useToolbarFit() {
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [squeeze, setSqueeze] = useState(0)
+  useEffect(() => {
+    const start = box?.querySelector<HTMLElement>('.options-filters-start')
+    if (!box || !start) return
+    let width = 0
+    const observer = new ResizeObserver(() => {
+      const w = Math.round(box.clientWidth)
+      const resized = width !== 0 && w !== width
+      width = w
+      // The kinds' part shrinks (min-width 0) while its content doesn't: wider content = the line doesn't fit.
+      const overflows = start.scrollWidth > start.clientWidth + 1
+      if (overflows) setSqueeze((s) => Math.min(2, s + 1))
+      else if (resized) setSqueeze(0)
+    })
+    // The box (the page's width), and the parts whose size changes when labels hide or show.
+    for (const el of [box, ...box.querySelectorAll('.options-filters .segmented, .options-discarded, .options-filters-end')]) observer.observe(el)
+    return () => observer.disconnect()
+  }, [box])
+  return { measure: setBox, squeeze }
 }

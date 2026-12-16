@@ -8,6 +8,7 @@ import { Icon } from '../Icon'
 import { DriverCardButton } from '../DriverCard'
 import { StopCard, type Stop } from './StopCard'
 import { SwipeRow } from './SwipeRow'
+import { t, tn } from '../../i18n/t'
 
 /**
  * Wide screens: the day as a list on the left (time, hours that day, distance while following; a click puts a
@@ -57,14 +58,14 @@ export function WideDay({
 }) {
   const index = stops.indexOf(focus)
   const visitedCount = stops.filter((s) => s.place.visited).length
-  const kicker = focus === here ? undefined : focus === target ? targetKicker : `Place ${focus.number} of ${stops.length}`
+  const kicker = focus === here ? undefined : focus === target ? targetKicker : t('Place {n} of {m}', { n: focus.number, m: stops.length })
   return (
     <div className="logbook-columns">
       <section className="card logbook-day">
         <div className="logbook-day-head">
           <p className="logbook-kicker">
-            The day · {stops.length} {stops.length === 1 ? 'place' : 'places'}
-            {visitedCount > 0 && ` · ${visitedCount} visited`}
+            {t('The day ·')} {tn(stops.length, '{n} place', '{n} places')}
+            {visitedCount > 0 && ` · ${t('{n} visited', { n: visitedCount })}`}
           </p>
           {guideChoice}
         </div>
@@ -100,7 +101,7 @@ export function WideDay({
           })}
         </ol>
         {baseRow}
-        <p className="muted small logbook-swipe-hint">Drag a place to the right when you've visited it (again to untick).</p>
+        <p className="muted small logbook-swipe-hint">{t('Drag a place to the right when you\'ve visited it (again to untick).')}</p>
       </section>
       <div className="logbook-focus">
         <StopCard

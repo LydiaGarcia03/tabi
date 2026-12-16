@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { COUNTRIES, COUNTRY_CURRENCY } from '../data/countries'
-import { addDays, daysBetween, formatDay } from '../dates'
+import { addDays, daysBetween, formatDay, weekdayName } from '../dates'
 import type { Expense, TimeOff, Trip, VacationPeriod } from '../db/model'
 import { updateTrip } from '../db/trips'
 import { useWorkHolidays, type WorkHolidays } from '../holidays/holidays'
@@ -13,6 +13,8 @@ import { PHONE } from '../breakpoints'
 import { Icon } from './Icon'
 import { InfoTip } from './InfoTip'
 import { Sheet } from './Sheet'
+import { t, tn } from '../i18n/t'
+import { LOCALE } from '../i18n/language'
 
 // Time off (User's picks from mocks, 2026-11-02): on computers a card in the itinerary's side column with the answer
 // (P1), and the trip's dates say "· 13 vacation days" as plain text (P3's text, opens nothing); on phones P3's line
@@ -24,11 +26,14 @@ import { Sheet } from './Sheet'
 // by tapping its first and last day (a green pill), days off that aren't vacation by tapping a day (purple); the
 // workdays still to ask for a dashed red pill (S2); the legend behind "Legend ?" (L3).
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+/** "1 day" / "16 days": `one` and `other` are dictionary keys with {n}. */
+const plural = (n: number, one: string, other: string) => tn(n, one, other)
+const DAYS: [string, string] = ['{n} day', '{n} days']
+const VACATION_DAYS: [string, string] = ['{n} vacation day', '{n} vacation days']
 
 // The itinerary's card and line show the vacation planned ("Mon 27 Mar → Thu 20 Apr"), not the trip's dates, which the
 // itinerary already shows (User, 2026-11-09); without a plan, the days traveling ("away" read as away from work).
-const sortedPeriods = (t: TimeOff | undefined) => [...vacationPeriods(t)].sort((a, b) => a.from.localeCompare(b.from))
+const sortedPeriods = (timeOff: TimeOff | undefined) => [...vacationPeriods(timeOff)].sort((a, b) => a.from.localeCompare(b.from))
 // With the year (User): "Mon 27 Mar → Thu 20 Apr 2028"; across New Year each date with its year
 // ("Mon 27 Dec 2027 → Fri 7 Jan 2028").
 const periodText = (p: VacationPeriod) => {
@@ -50,24 +55,24 @@ export function TimeOffLine({ trip, expenses }: { trip: Trip; expenses: Expense[
         <span>
           {!set ? (
             <>
-              <strong className="time-off-accent">Plan your time off</strong> <span className="muted">· Set up</span>
+              <strong className="time-off-accent">{t('Plan your time off')}</strong> <span className="muted">{t('· Set up')}</span>
             </>
           ) : !count ? (
             <>
-              <strong className="time-off-accent">Time off</strong>{' '}
-              <span className="muted">· {count === undefined ? 'loading holidays…' : 'check the dates'}</span>
+              <strong className="time-off-accent">{t('Time off')}</strong>{' '}
+              <span className="muted">· {count === undefined ? t('loading holidays…') : t('check the dates')}</span>
             </>
           ) : (
             <>
-              <strong className="time-off-accent">{plural(vacationDaysOf(count), 'vacation day')}</strong>{' '}
+              <strong className="time-off-accent">{plural(vacationDaysOf(count), ...VACATION_DAYS)}</strong>{' '}
               <span className="muted">
                 ·{' '}
                 {periods.length === 1
                   ? periodText(periods[0])
                   : periods.length > 1
-                    ? `${periods.length} periods`
-                    : `${count.daysAway} days traveling`}
-                {toAsk ? ` · ${toAsk} to ask` : toAsk === 0 ? ' · all approved' : ''}
+                    ? t('{n} periods', { n: periods.length })
+                    : tn(count.daysAway, '{n} day traveling', '{n} days traveling')}
+                {toAsk ? ` · ${t('{n} to ask', { n: toAsk })}` : toAsk === 0 ? (' · ' + t('all approved')) : ''}
               </span>
               {count.clt && (!count.clt.startOk || count.clt.short) && (
                 <span className="time-off-warn">
@@ -81,7 +86,7 @@ export function TimeOffLine({ trip, expenses }: { trip: Trip; expenses: Expense[
         <Icon name="forward" size={16} />
       </button>
       {open && (
-        <Sheet title="Time off" onClose={() => setOpen(false)}>
+        <Sheet title={t('Time off')} onClose={() => setOpen(false)}>
           <TimeOffSheet trip={trip} expenses={expenses} onClose={() => setOpen(false)} />
         </Sheet>
       )}
@@ -100,19 +105,19 @@ export function TimeOffCard({ trip, expenses }: { trip: Trip; expenses: Expense[
     <>
       <button type="button" className="card time-off-card" onClick={() => setOpen(true)}>
         <span className="row between">
-          <strong>Time off</strong>
+          <strong>{t('Time off')}</strong>
           <Icon name="forward" size={16} />
         </span>
         {!set ? (
-          <span className="muted small">Plan your time off · Set up ›</span>
+          <span className="muted small">{t('Plan your time off · Set up ›')}</span>
         ) : count === undefined ? (
-          <span className="muted small">Loading your work calendar's holidays (needs the internet once)…</span>
+          <span className="muted small">{t('Loading your work calendar\'s holidays (needs the internet once)…')}</span>
         ) : count === null ? (
-          <span className="muted small">Check the trip's dates.</span>
+          <span className="muted small">{t('Check the trip\'s dates.')}</span>
         ) : (
           <>
             <span>
-              <strong className="time-off-number num">{vacationDaysOf(count)}</strong> {vacationDaysOf(count) === 1 ? 'vacation day' : 'vacation days'}
+              <strong className="time-off-number num">{vacationDaysOf(count)}</strong> {vacationDaysOf(count) === 1 ? t('vacation day') : t('vacation days')}
             </span>
             <span className="muted small">
               {periods.length
@@ -122,30 +127,30 @@ export function TimeOffCard({ trip, expenses }: { trip: Trip; expenses: Expense[
                       {periodText(p)}
                     </span>
                   ))
-                : `${count.daysAway} days traveling (${formatDay(count.away.leave)} → ${formatDay(count.away.back)})`}
+                : `${tn(count.daysAway, '{n} day traveling', '{n} days traveling')} (${formatDay(count.away.leave)} → ${formatDay(count.away.back)})`}
               {count.plan ? (
                 toAskOf(count) > 0 ? (
                   <>
                     {' · '}
-                    <span className="time-off-warn">{toAskOf(count)} still to ask for</span>
+                    <span className="time-off-warn">{toAskOf(count)} {t('still to ask for')}</span>
                   </>
                 ) : (
-                  ' · all approved'
+                  (' · ' + t('all approved'))
                 )
               ) : (
-                ' · not planned yet'
+                (' · ' + t('not planned yet'))
               )}
             </span>
             {count.clt && (!count.clt.startOk || count.clt.short) && (
               <span className="small time-off-warn">
-                <Icon name="warning" size={14} /> {!count.clt.startOk ? `Can't start on ${formatDay(count.clt.start)} (CLT)` : 'Shorter than 5 days (CLT)'}
+                <Icon name="warning" size={14} /> {!count.clt.startOk ? t("Can't start on {date} (CLT)", { date: formatDay(count.clt.start) }) : t('Shorter than 5 days (CLT)')}
               </span>
             )}
           </>
         )}
       </button>
       {open && (
-        <Sheet title="Time off" onClose={() => setOpen(false)}>
+        <Sheet title={t('Time off')} onClose={() => setOpen(false)}>
           <TimeOffSheet trip={trip} expenses={expenses} onClose={() => setOpen(false)} />
         </Sheet>
       )}
@@ -167,16 +172,16 @@ function TimeOffSheet({ trip, expenses, onClose }: { trip: Trip; expenses: Expen
   return (
     <div className="time-off-sheet">
       <div className="row between">
-        <span className="muted small">Work calendar: {workCalendarName(trip.timeOff ?? {}, holidays)}</span>
+        <span className="muted small">{t('Work calendar:')} {workCalendarName(trip.timeOff ?? {}, holidays)}</span>
         {/* An orange pencil, so editing stands out (User, 2026-11-03: it was a "Settings" link). */}
-        <button type="button" className="ghost icon-button time-off-edit" aria-label="Edit time off" title="Edit" onClick={() => setSettings(true)}>
+        <button type="button" className="ghost icon-button time-off-edit" aria-label={t('Edit time off')} title={t('Edit')} onClick={() => setSettings(true)}>
           <Icon name="edit" size={18} />
         </button>
       </div>
       {count === undefined ? (
-        <p className="muted small">Loading your work calendar's holidays (needs the internet once)…</p>
+        <p className="muted small">{t('Loading your work calendar\'s holidays (needs the internet once)…')}</p>
       ) : count === null ? (
-        <p className="muted small">The trip's dates look wrong: check them in Trip settings.</p>
+        <p className="muted small">{t('The trip\'s dates look wrong: check them in Trip settings.')}</p>
       ) : (
         <TimeOffSum count={count} trip={trip} holidays={holidays} onEdit={() => setSettings(true)} />
       )}
@@ -196,22 +201,22 @@ function workCalendarName(timeOff: TimeOff, holidays?: WorkHolidays): string {
  * planned; what the trip needs is the minimum, under the days away.
  */
 function TimeOffSum({ count, trip, holidays, onEdit }: { count: TimeOffCount; trip: Trip; holidays?: WorkHolidays; onEdit: () => void }) {
-  const t = trip.timeOff ?? {}
+  const timeOff = trip.timeOff ?? {}
   const plan = count.plan
   return (
     <>
       <p className="time-off-hero">
-        <strong className="num">{vacationDaysOf(count)}</strong> {vacationDaysOf(count) === 1 ? 'vacation day' : 'vacation days'}{' '}
+        <strong className="num">{vacationDaysOf(count)}</strong> {vacationDaysOf(count) === 1 ? t('vacation day') : t('vacation days')}{' '}
         {!plan ? (
-          <span className="muted">· needed for the trip</span>
+          <span className="muted">{t('· needed for the trip')}</span>
         ) : plan.toAsk === 0 ? (
-          <span className="ok-text">· all approved</span>
+          <span className="ok-text">{t('· all approved')}</span>
         ) : (
-          <span className="time-off-warn">· {plan.approved === 0 ? 'all still to ask for' : `${plan.toAsk} still to ask for`}</span>
+          <span className="time-off-warn">· {plan.approved === 0 ? t('all still to ask for') : t('{n} still to ask for', { n: plan.toAsk })}</span>
         )}
       </p>
 
-      <AwayBlocks trip={trip} timeOff={t} count={count} onPlan={onEdit} />
+      <AwayBlocks trip={trip} timeOff={timeOff} count={count} onPlan={onEdit} />
 
       <CltAlerts count={count} />
 
@@ -219,7 +224,7 @@ function TimeOffSum({ count, trip, holidays, onEdit }: { count: TimeOffCount; tr
         <span />
         <CalendarLegend flights={!!(count.away.out || count.away.home)} />
       </div>
-      <AwayCalendar trip={trip} timeOff={t} count={count} holidays={holidays?.dates} />
+      <AwayCalendar trip={trip} timeOff={timeOff} count={count} holidays={holidays?.dates} />
     </>
   )
 }
@@ -245,32 +250,32 @@ function AwayBlocks({ trip, timeOff, count, edit, onPlan }: { trip: Trip; timeOf
     <div className="away-blocks">
       <div className="away-block away">
         <span className="away-block-body">
-          <span className="away-block-head">Traveling · {plural(count.daysAway, 'day')}</span>
+          <span className="away-block-head">{t('Traveling ·')} {plural(count.daysAway, ...DAYS)}</span>
           <span className="away-block-main">
             {formatDay(count.away.leave)} → {formatDay(count.away.back)}
           </span>
           {out || home ? (
             <span className="away-block-sub">
-              {tripDays} of trip + {plural(count.daysAway - tripDays, 'flight day')}
+              {t('{n} of trip + {flights}', { n: tripDays, flights: plural(count.daysAway - tripDays, '{n} flight day', '{n} flight days') })}
             </span>
           ) : (
-            <span className="away-block-sub">The trip's dates · the flight days are added once your flights are in the itinerary</span>
+            <span className="away-block-sub">{t('The trip\'s dates · the flight days are added once your flights are in the itinerary')}</span>
           )}
           {[out, home].map(
             (f, i) =>
               f && (
                 <span key={i} className="away-block-sub">
-                  {airport(f.from)} → {airport(f.to)} leaves {formatDay(f.leaves)}
-                  {f.time && ` ${f.time}`} · lands {formatDay(f.lands)}
+                  {airport(f.from)} → {airport(f.to)} {t('leaves {date}', { date: formatDay(f.leaves) })}
+                  {f.time && ` ${f.time}`} · {t('lands {date}', { date: formatDay(f.lands) })}
                   {f.arriveTime && ` ${f.arriveTime}`}
                 </span>
               ),
           )}
-          {(out || home) && !(out && home) && <span className="away-block-sub">The flight {out ? 'back' : 'there'} is added once it is in the itinerary</span>}
+          {(out || home) && !(out && home) && <span className="away-block-sub">{out ? t('The flight back is added once it is in the itinerary') : t('The flight there is added once it is in the itinerary')}</span>}
           {!edit && (
             <span className="away-block-sub">
-              The trip needs at least {plural(count.vacation, 'vacation day')}
-              {holidayNames.length > 0 && ` (${holidayNames.join(', ')} ${holidayNames.length === 1 ? 'is a holiday' : 'are holidays'})`}
+              {t('The trip needs at least {days}', { days: plural(count.vacation, ...VACATION_DAYS) })}
+              {holidayNames.length > 0 && ` (${holidayNames.join(', ')} ${holidayNames.length === 1 ? t('is a holiday') : t('are holidays')})`}
             </span>
           )}
         </span>
@@ -279,12 +284,12 @@ function AwayBlocks({ trip, timeOff, count, edit, onPlan }: { trip: Trip; timeOf
       {periods.length === 0 && (
         <div className="away-block vacation planned">
           <span className="away-block-body">
-            <span className="away-block-head">Vacation</span>
+            <span className="away-block-head">{t('Vacation')}</span>
             {edit ? (
-              <span className="away-block-sub">Not planned yet: tap its first and last day on the calendar</span>
+              <span className="away-block-sub">{t('Not planned yet: tap its first and last day on the calendar')}</span>
             ) : (
               <button type="button" className="link away-block-link" onClick={onPlan}>
-                Plan your vacation <Icon name="edit" size={13} />
+                {t('Plan your vacation')} <Icon name="edit" size={13} />
               </button>
             )}
           </span>
@@ -293,15 +298,15 @@ function AwayBlocks({ trip, timeOff, count, edit, onPlan }: { trip: Trip; timeOf
       {periods.map((p, i) => (
         <div key={p.from} className={`away-block vacation${p.approved ? '' : ' planned'}`}>
           <span className="away-block-body">
-            <span className="away-block-head">Vacation · {plural(daysBetween(p.from, p.to) + 1, 'day')}</span>
+            <span className="away-block-head">{t('Vacation ·')} {plural(daysBetween(p.from, p.to) + 1, ...DAYS)}</span>
             <span className="away-block-main">
               {formatDay(p.from)} → {formatDay(p.to)}
             </span>
-            {i === periods.length - 1 && count.unplanned === 0 && <span className="away-block-sub">Covers every day traveling</span>}
+            {i === periods.length - 1 && count.unplanned === 0 && <span className="away-block-sub">{t('Covers every day traveling')}</span>}
           </span>
           {edit ? (
             <span className="away-block-end">
-              <label className="away-approve" title="Tick it once your company approves this vacation">
+              <label className="away-approve" title={t('Tick it once your company approves this vacation')}>
                 <input
                   type="checkbox"
                   role="switch"
@@ -309,14 +314,14 @@ function AwayBlocks({ trip, timeOff, count, edit, onPlan }: { trip: Trip; timeOf
                   checked={!!p.approved}
                   onChange={(e) => edit.setPeriods(periods.map((q) => (q === p ? { ...q, approved: e.target.checked || undefined } : q)))}
                 />
-                Approved
+                {t('Approved')}
               </label>
-              <button type="button" className="ghost icon-button" aria-label="Remove this vacation" onClick={() => edit.setPeriods(periods.filter((q) => q !== p))}>
+              <button type="button" className="ghost icon-button" aria-label={t('Remove this vacation')} onClick={() => edit.setPeriods(periods.filter((q) => q !== p))}>
                 <Icon name="close" size={14} />
               </button>
             </span>
           ) : (
-            <span className={`away-tag ${p.approved ? 'yes' : 'no'}`}>{p.approved ? 'Approved' : 'To ask for'}</span>
+            <span className={`away-tag ${p.approved ? 'yes' : 'no'}`}>{p.approved ? t('Approved') : t('To ask for')}</span>
           )}
         </div>
       ))}
@@ -324,16 +329,16 @@ function AwayBlocks({ trip, timeOff, count, edit, onPlan }: { trip: Trip; timeOf
       {daysOff.map((d) => (
         <div key={d.date} className="away-block dayoff">
           <span className="away-block-body">
-            <span className="away-block-head">Day off · {formatDay(d.date)}</span>
+            <span className="away-block-head">{t('Day off ·')} {formatDay(d.date)}</span>
             {edit ? (
               <DayOffName name={d.name} onChange={(name) => edit.setDaysOff(daysOff.map((x) => (x.date === d.date ? { ...x, name } : x)))} />
             ) : (
-              <span className={`away-block-main${d.name ? '' : ' muted'}`}>{d.name || 'Not vacation'}</span>
+              <span className={`away-block-main${d.name ? '' : ' muted'}`}>{d.name || t('Not vacation')}</span>
             )}
           </span>
           {edit && (
             <span className="away-block-end">
-              <button type="button" className="ghost icon-button" aria-label="Remove this day off" onClick={() => edit.setDaysOff(daysOff.filter((x) => x.date !== d.date))}>
+              <button type="button" className="ghost icon-button" aria-label={t('Remove this day off')} onClick={() => edit.setDaysOff(daysOff.filter((x) => x.date !== d.date))}>
                 <Icon name="close" size={14} />
               </button>
             </span>
@@ -344,7 +349,7 @@ function AwayBlocks({ trip, timeOff, count, edit, onPlan }: { trip: Trip; timeOf
       {count.unplanned > 0 && (
         <div className="away-block gap">
           <span className="away-block-body">
-            <span className="away-block-head">Not in your vacation · {plural(count.unplanned, 'day')}</span>
+            <span className="away-block-head">{t('Not in your vacation ·')} {plural(count.unplanned, ...DAYS)}</span>
             <span className="away-block-main">{ranges(count.days.filter((d) => d.kind === 'vacation' && !d.planned).map((d) => d.date))}</span>
           </span>
         </div>
@@ -360,32 +365,38 @@ function CltAlerts({ count }: { count: TimeOffCount }) {
       {clt && !clt.startOk && (
         <p className="time-off-alert small">
           <strong>
-            <Icon name="warning" size={14} /> Vacation can't start on {formatDay(clt.start)}
+            <Icon name="warning" size={14} /> {t("Vacation can't start on {date}", { date: formatDay(clt.start) })}
           </strong>
           <br />
-          Under the CLT it may not start in the 2 days before a holiday or the weekly rest (Sunday).
+          {t('Under the CLT it may not start in the 2 days before a holiday or the weekly rest (Sunday).')}
           {(clt.earlier || clt.later) &&
-            ` Start on ${[clt.earlier, clt.later]
-              .filter(Boolean)
-              .map((d) => formatDay(d!))
-              .join(' or ')} instead,`}{' '}
-          or confirm with your HR.
+            ` ${t('Start on {dates} instead,', {
+              dates: [clt.earlier, clt.later]
+                .filter(Boolean)
+                .map((d) => formatDay(d!))
+                .join(` ${t('or')} `),
+            })}`}{' '}
+          {t('or confirm with your HR.')}
         </p>
       )}
       {clt?.short && (
         <p className="time-off-alert small">
           <strong>
-            <Icon name="warning" size={14} /> A vacation period is shorter than 5 days
+            <Icon name="warning" size={14} /> {t('A vacation period is shorter than 5 days')}
           </strong>
           <br />
-          Under the CLT a period has at least 5 days (and one of the year's at least 14).
+          {t('Under the CLT a period has at least 5 days (and one of the year\'s at least 14).')}
         </p>
       )}
     </>
   )
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'long', timeZone: 'UTC' })
+const MONTHS = Array.from({ length: 12 }, (_, i) => {
+  const name = monthFormat.format(new Date(Date.UTC(2000, i, 1)))
+  return name[0].toUpperCase() + name.slice(1)
+})
 
 type Marking = 'vacation' | 'dayoff'
 
@@ -429,10 +440,10 @@ function AwayCalendar({ trip, timeOff, count, holidays, edit }: { trip: Trip; ti
   return (
     <div className="away-cal">
       <div className="away-cal-nav">
-        <button type="button" className="ghost icon-button" aria-label="Earlier months" onClick={() => setFirstMonth(addMonths(firstMonth, -perPage))}>
+        <button type="button" className="ghost icon-button" aria-label={t('Earlier months')} onClick={() => setFirstMonth(addMonths(firstMonth, -perPage))}>
           <Icon name="back" size={16} />
         </button>
-        <button type="button" className="ghost icon-button" aria-label="Later months" onClick={() => setFirstMonth(addMonths(firstMonth, perPage))}>
+        <button type="button" className="ghost icon-button" aria-label={t('Later months')} onClick={() => setFirstMonth(addMonths(firstMonth, perPage))}>
           <Icon name="forward" size={16} />
         </button>
       </div>
@@ -486,7 +497,7 @@ function AwayCalendar({ trip, timeOff, count, holidays, edit }: { trip: Trip; ti
                 ]
                   .filter(Boolean)
                   .join(' ')
-                const title = [holiday, off && (off.name || 'Day off')].filter(Boolean).join(' · ') || undefined
+                const title = [holiday, off && (off.name || t('Day off'))].filter(Boolean).join(' · ') || undefined
                 const content = (
                   <>
                     {away.out && date === away.out.leaves && (
@@ -537,39 +548,39 @@ function CalendarLegend({ flights }: { flights: boolean }) {
   return (
     <div ref={ref} className={`away-legend${open ? ' open' : ''}`}>
       <button type="button" className="away-legend-button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Legend <span className="away-legend-q">?</span>
+        {t('Legend')} <span className="away-legend-q">?</span>
       </button>
       <div className="away-legend-pop" role="tooltip">
-        <strong>What the marks mean</strong>
+        <strong>{t('What the marks mean')}</strong>
         <span>
-          <i className="k trip" /> <b>Trip</b>
+          <i className="k trip" /> <b>{t('Trip')}</b>
         </span>
         {flights && (
           <span>
-            <i className="k fly" /> <b>Flight days</b>
+            <i className="k fly" /> <b>{t('Flight days')}</b>
           </span>
         )}
         <span>
-          <i className="k planned" /> <b>Vacation</b> planned, not approved yet
+          <i className="k planned" /> <b>{t('Vacation')}</b> {t('planned, not approved yet')}
         </span>
         <span>
-          <i className="k vac" /> <b>Vacation</b> approved
+          <i className="k vac" /> <b>{t('Vacation')}</b> {t('approved')}
         </span>
         <span>
-          <i className="k off" /> <b>Day off</b> not vacation
+          <i className="k off" /> <b>{t('Day off')}</b> {t('not vacation')}
         </span>
         <span>
-          <i className="k ask" /> <b>Not in your vacation</b> a workday while traveling
+          <i className="k ask" /> <b>{t('Not in your vacation')}</b> {t('a workday while traveling')}
         </span>
         <span>
-          <i className="k holiday" /> <b>Holiday</b> of your work calendar
+          <i className="k holiday" /> <b>{t('Holiday')}</b> {t('of your work calendar')}
         </span>
         {flights && (
           <span>
             <i className="k plane">
               <Icon name="plane" size={10} weight={2.4} />
             </i>{' '}
-            <b>Leave home / back home</b>
+            <b>{t('Leave home / back home')}</b>
           </span>
         )}
       </div>
@@ -578,7 +589,8 @@ function CalendarLegend({ flights }: { flights: boolean }) {
 }
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
-const WEEK_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+/** Sunday first, short ("Sun", "Dom"). */
+const WEEK_LABEL = Array.from({ length: 7 }, (_, i) => weekdayName(i))
 
 /** Guess from "my money": BRL → Brazil. */
 const guessCountry = (trip: Trip) => Object.entries(COUNTRY_CURRENCY).find(([, currency]) => currency === trip.displayCurrency)?.[0]
@@ -611,8 +623,8 @@ function DayOffName({ name, onChange }: { name?: string; onChange: (name: string
     return (
       <input
         className="away-name-input"
-        aria-label="Name of the day off"
-        placeholder="Bank hours, company day off…"
+        aria-label={t('Name of the day off')}
+        placeholder={t('Bank hours, company day off…')}
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -641,7 +653,7 @@ function DayOffName({ name, onChange }: { name?: string; onChange: (name: string
         setEditing(true)
       }}
     >
-      {name || 'Add a name'} <Icon name="edit" size={12} />
+      {name || t('Add a name')} <Icon name="edit" size={12} />
     </button>
   )
 }
@@ -740,11 +752,11 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
         <Icon name="building" size={18} />
         <div className="to-stack">
           <div className="to-pair">
-            <select aria-label="Country of your work calendar" value={draft.country ?? ''} onChange={(e) => {
+            <select aria-label={t('Country of your work calendar')} value={draft.country ?? ''} onChange={(e) => {
               const country = e.target.value || undefined
               patch({ country, region: undefined, ...(country === 'BR' && draft.clt == null ? { clt: true } : {}) })
             }}>
-              <option value="">Choose a country…</option>
+              <option value="">{t('Choose a country…')}</option>
               {COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.name}
@@ -752,8 +764,8 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
               ))}
             </select>
             {draft.country && holidays && holidays.regions.length > 0 && (
-              <select aria-label="Region of your work calendar" value={draft.region ?? ''} onChange={(e) => patch({ region: e.target.value || undefined })}>
-                <option value="">National holidays only</option>
+              <select aria-label={t('Region of your work calendar')} value={draft.region ?? ''} onChange={(e) => patch({ region: e.target.value || undefined })}>
+                <option value="">{t('National holidays only')}</option>
                 {holidays.regions.map(([code, name]) => (
                   <option key={code} value={code}>
                     {name}
@@ -761,12 +773,12 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
                 ))}
               </select>
             )}
-            <InfoTip label="About the work calendar" align="end">
+            <InfoTip label={t('About the work calendar')} align="end">
               <span className="tip-lines">
                 <span>
-                  <strong>Choose where you work,</strong> not where you travel.
+                  <strong>{t('Choose where you work,')}</strong> {t('not where you travel.')}
                 </span>
-                <span>A holiday there is a day off anyway, so it doesn’t use a vacation day.</span>
+                <span>{t('A holiday there is a day off anyway, so it doesn’t use a vacation day.')}</span>
               </span>
             </InfoTip>
           </div>
@@ -775,7 +787,7 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
 
       <div className="to-line">
         <Icon name="calendar" size={18} />
-        <div className="chip-picker time-off-week" aria-label="Working days">
+        <div className="chip-picker time-off-week" aria-label={t('Working days')}>
           {WEEK.map((d) => {
             const on = workDays.includes(d)
             return (
@@ -797,11 +809,11 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
         <Icon name="done" size={18} />
         <div className="to-stack">
           <div className="row wrap between">
-            <div className="segmented" role="radiogroup" aria-label="What a tap marks">
+            <div className="segmented" role="radiogroup" aria-label={t('What a tap marks')}>
               {(
                 [
-                  ['vacation', 'Vacation'],
-                  ['dayoff', 'Day off'],
+                  ['vacation', t('Vacation')],
+                  ['dayoff', t('Day off')],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -823,39 +835,38 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
           </div>
           <span className="muted small">
             {mode === 'dayoff' ? (
-              'Tap the days off that aren’t vacation (a tap again removes one)'
+              t('Tap the days off that aren’t vacation (a tap again removes one)')
             ) : pending && hover && hover !== pending ? (
               <>
                 {/* While choosing (mouse over the last day): how many days the period takes. */}
                 <b className={removing ? 'time-off-removing' : undefined}>
-                  {removing && 'Take out '}
-                  {formatDay([pending, hover].sort()[0])} → {formatDay([pending, hover].sort()[1])} · {plural(Math.abs(daysBetween(pending, hover)) + 1, 'day')}
+                  {removing && `${t('Take out')} `}
+                  {formatDay([pending, hover].sort()[0])} → {formatDay([pending, hover].sort()[1])} · {plural(Math.abs(daysBetween(pending, hover)) + 1, ...DAYS)}
                 </b>{' '}
-                · tap to finish{' '}
+                {t('· tap to finish')}{' '}
                 <button type="button" className="link" onClick={() => setPending(undefined)}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </>
             ) : pending && removing ? (
               <>
-                <b className="time-off-removing">Take out from {formatDay(pending)}</b> · 1 day · now tap the <b>last</b> day to take out{' '}
+                <b className="time-off-removing">{t('Take out from {date}', { date: formatDay(pending) })}</b> · {t('1 day · now tap the last day to take out')}{' '}
                 <button type="button" className="link" onClick={() => setPending(undefined)}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </>
             ) : pending ? (
               <>
-                Starts <b>{formatDay(pending)}</b> · 1 day · now tap the <b>last</b> day{' '}
+                {t('Starts')} <b>{formatDay(pending)}</b> · {t('1 day · now tap the last day')}{' '}
                 <button type="button" className="link" onClick={() => setPending(undefined)}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </>
             ) : (
               <>
-                Tap the <b>first</b> and <b>last</b> day of your vacation{' '}
-                <InfoTip label="How to change the vacation">
-                  Starting on a day already in your vacation takes the days you choose out of it. Each vacation period has an “Approved” box below: until it is
-                  ticked, the trip’s checklist has “Get your vacation approved”.
+                {t('Tap the first and last day of your vacation')}{' '}
+                <InfoTip label={t('How to change the vacation')}>
+                  {t('Starting on a day already in your vacation takes the days you choose out of it. Each vacation period has an “Approved” box below: until it is ticked, the trip’s checklist has “Get your vacation approved”.')}
                 </InfoTip>
               </>
             )}
@@ -863,7 +874,7 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
           {count ? (
             <AwayCalendar trip={trip} timeOff={draft} count={count} holidays={holidays?.dates} edit={{ mode, pending, hover, removing, onDay, onHover: setHover }} />
           ) : (
-            <p className="muted small">The trip's dates look wrong: check them in Trip settings.</p>
+            <p className="muted small">{t('The trip\'s dates look wrong: check them in Trip settings.')}</p>
           )}
 
           {count && (
@@ -876,16 +887,16 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
         <Icon name="scale" size={18} />
         <div className="row between to-clt">
           <span>
-            Brazilian labor rules (CLT){' '}
-            <InfoTip label="About the CLT rules">
-              Vacation counts in calendar days (weekends and holidays inside it included); warns when it starts in the 2 days before a holiday or Sunday, or is shorter than 5 days.
+            {t('Brazilian labor rules (CLT)')}{' '}
+            <InfoTip label={t('About the CLT rules')}>
+              {t('Vacation counts in calendar days (weekends and holidays inside it included); warns when it starts in the 2 days before a holiday or Sunday, or is shorter than 5 days.')}
             </InfoTip>
           </span>
           <input
             type="checkbox"
             role="switch"
             className="toggle"
-            aria-label="Brazilian labor rules (CLT)"
+            aria-label={t('Brazilian labor rules (CLT)')}
             checked={!!draft.clt}
             onChange={(e) => patch({ clt: e.target.checked || undefined })}
           />
@@ -894,10 +905,10 @@ function TimeOffSettings({ trip, expenses, onDone }: { trip: Trip; expenses: Exp
 
       <div className="row sheet-actions">
         <button type="button" className="primary" disabled={!draft.country} onClick={() => void saveAll()}>
-          Save
+          {t('Save')}
         </button>
         <button type="button" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>

@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react'
 import { dateParts } from '../dates'
 import type { Day } from '../db/model'
 import { href } from '../router'
+import { t } from '../i18n/t'
 
 /** Sticky row of all the trip's days, to jump between them without going back. */
-export function DayStrip({ tripId, days, currentId }: { tripId: string; days: Day[]; currentId: string }) {
+export function DayStrip({ tripId, days, currentId, monthOnly }: { tripId: string; days: Day[]; currentId: string; monthOnly?: boolean }) {
   const current = useRef<HTMLAnchorElement>(null)
 
   useEffect(() => {
@@ -15,7 +16,7 @@ export function DayStrip({ tripId, days, currentId }: { tripId: string; days: Da
   }, [currentId])
 
   return (
-    <nav className="day-strip" aria-label="Days">
+    <nav className="day-strip" aria-label={t('Days')}>
       {days.map((day, i) => {
         const { weekday, day: dayOfMonth } = dateParts(day.date)
         const active = day.id === currentId
@@ -29,9 +30,12 @@ export function DayStrip({ tripId, days, currentId }: { tripId: string; days: Da
             title={day.title || undefined}
           >
             <span className="day-chip-number">D{i + 1}</span>
-            <span className="day-chip-date">
-              {weekday} {dayOfMonth}
-            </span>
+            {/* Only the month known: no weekday or date. */}
+            {!monthOnly && (
+              <span className="day-chip-date">
+                {weekday} {dayOfMonth}
+              </span>
+            )}
           </a>
         )
       })}

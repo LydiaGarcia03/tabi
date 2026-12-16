@@ -20,6 +20,7 @@ import { Icon } from './Icon'
 import { InfoTip } from './InfoTip'
 import { SegmentForm } from './SegmentForm'
 import { RouteTimeline, textOn } from './RouteTimeline'
+import { t, tn } from '../i18n/t'
 
 interface Props {
   tripId: string
@@ -75,7 +76,7 @@ export function LegItem({
       {segments.length === 0 && !open ? (
         <div className="leg-add-row">
           <button type="button" className="leg-add" onClick={onToggle} aria-expanded={false}>
-            <Icon name="plus" size={15} /> Add the way there
+            <Icon name="plus" size={15} /> {t('Add the way there')}
           </button>
           <UseFlight flights={flights} onUse={(f) => saveLeg(tripId, from.id, to.id, { segments: flightSegments(f) })} />
         </div>
@@ -83,7 +84,7 @@ export function LegItem({
         <button type="button" className="leg-summary" onClick={onToggle} aria-expanded={open}>
           <span className="leg-label">
             <span className="leg-title">
-              Getting there
+              {t('Getting there')}
               <LegTotals segments={segments} />
             </span>
             {/* Open, the timeline below says it all: the chain would repeat it. */}
@@ -125,14 +126,14 @@ function UseFlight({ flights, onUse }: { flights: FlightSource[]; onUse: (flight
   if (flights.length === 1) {
     return (
       <button type="button" className="leg-add use-flight" onClick={() => onUse(flights[0])}>
-        <Icon name="plane" size={15} /> Use my flight {flightRoute(flights[0].journey)}
+        <Icon name="plane" size={15} /> {t('Use my flight')} {flightRoute(flights[0].journey)}
       </button>
     )
   }
   return (
     <span className="use-flight-wrap">
       <button type="button" className="leg-add use-flight" onClick={() => setChoosing(!choosing)} aria-expanded={choosing}>
-        <Icon name="plane" size={15} /> Use my flight…
+        <Icon name="plane" size={15} /> {t('Use my flight…')}
       </button>
       {choosing && (
         <ul className="use-flight-menu">
@@ -166,7 +167,7 @@ function LegTotals({ segments }: { segments: Segment[] }) {
   const passNames = [...new Set(segments.flatMap((s) => passes.get(s.id) ?? []))]
   // A ride without a known price: "fare unknown" (or "+ fare unknown" after the known ones), never read as free.
   const unknown = paid.some(fareUnknown)
-  const money = [fares.length > 0 && fares.map(formatMoney).join(' + '), unknown && (fares.length > 0 ? '+ fare unknown' : 'fare unknown')]
+  const money = [fares.length > 0 && fares.map(formatMoney).join(' + '), unknown && (fares.length > 0 ? t('+ fare unknown') : t('fare unknown'))]
     .filter(Boolean)
     .join(' ')
   const parts = [minutes > 0 && formatDuration(minutes), money].filter(Boolean)
@@ -328,7 +329,7 @@ function LegEditor({
         transitBy === 'navitime'
           ? await translateRouteResult(await navitimeProvider.computeTransit(request))
           : await googleProvider.computeTransit({ ...request, region: countries[0]?.toLowerCase() })
-      if (result.options.length === 0) throw new RouteProviderError('no-route', `${transitName} found no route.`)
+      if (result.options.length === 0) throw new RouteProviderError('no-route', t('{name} found no route.', { name: transitName }))
       await saveLeg(tripId, from.id, to.id, {
         segments: toSegments(result.options[0].segments, from, to),
         source: transitBy,
@@ -372,7 +373,7 @@ function LegEditor({
     const previousEnd = previous?.path.at(-1)
     const origin = previous
       ? previousEnd && { ...previousEnd, label: 'Start where the previous step ends' }
-      : { lat: from.lat, lng: from.lng, label: `Start at ${from.name}` }
+      : { lat: from.lat, lng: from.lng, label: t('Start at {name}', { name: from.name }) }
     // A previous step that ends at the destination was drawn when the end was
     // forced there: starting from it would start at the destination.
     const endsAtDestination = !!previousEnd && distanceKm(previousEnd, to) < 0.03
@@ -400,8 +401,8 @@ function LegEditor({
     <div className="leg-editor">
       {onAddBaseStop && (
         <div className="row wrap base-add-here">
-          <button type="button" className="link small" onClick={onAddBaseStop} title="Go back to the hotel between these two places">
-            <Icon name="plus" size={14} /> <Icon name="home" size={15} /> Back to base here
+          <button type="button" className="link small" onClick={onAddBaseStop} title={t('Go back to the hotel between these two places')}>
+            <Icon name="plus" size={14} /> <Icon name="home" size={15} /> {t('Back to base here')}
           </button>
         </div>
       )}
@@ -410,31 +411,31 @@ function LegEditor({
         <select
           className="compact small"
           value={timing.kind}
-          aria-label="Suggested transit time"
+          aria-label={t('Suggested transit time')}
           onChange={(e) => setTiming({ ...timing, kind: e.target.value as Timing['kind'] })}
         >
-          <option value="arrive">Arrive by</option>
-          <option value="depart">Leave at</option>
+          <option value="arrive">{t('Arrive by')}</option>
+          <option value="depart">{t('Leave at')}</option>
         </select>
         <input
           type="time"
           className="compact small"
           value={timing.time}
-          aria-label={timing.kind === 'arrive' ? 'Arrive by' : 'Leave at'}
+          aria-label={timing.kind === 'arrive' ? t('Arrive by') : t('Leave at')}
           onChange={(e) => e.target.value && setTiming({ ...timing, time: e.target.value })}
         />
       </div>
       <div className="row wrap leg-suggest">
         {/* Says what the buttons do; on phones it takes the line above them. Car / public transport / walking
             (User, 2026-10-28); in Japan the transit one says it's NAVITIME. */}
-        <span className="leg-suggest-label small muted">Get a suggested route:</span>
+        <span className="leg-suggest-label small muted">{t('Get a suggested route:')}</span>
         {hasGoogleKey && (
           <button type="button" onClick={() => suggestStreet('car')} disabled={busy != null}>
             {busy === 'car' ? (
-              'Asking Google…'
+              t('Asking Google…')
             ) : (
               <>
-                <Icon name="car" size={16} /> Car
+                <Icon name="car" size={16} /> {t('Car')}
               </>
             )}
           </button>
@@ -444,26 +445,26 @@ function LegEditor({
             `Asking ${transitName}…`
           ) : (
             <>
-              <Icon name="bus" size={16} /> {transitBy === 'navitime' ? 'Route by NAVITIME' : 'Public transport'}
+              <Icon name="bus" size={16} /> {transitBy === 'navitime' ? t('Route by NAVITIME') : t('Public transport')}
             </>
           )}
         </button>
         {hasGoogleKey && (
           <button type="button" onClick={() => suggestStreet('walk')} disabled={busy != null}>
             {busy === 'walk' ? (
-              'Asking Google…'
+              t('Asking Google…')
             ) : (
               <>
-                <Icon name="walk" size={16} /> Walking
+                <Icon name="walk" size={16} /> {t('Walking')}
               </>
             )}
           </button>
         )}
-        <InfoTip label="About suggestions">
+        <InfoTip label={t('About suggestions')}>
           {transitBy === 'navitime'
-            ? 'Public transport in Japan comes from NAVITIME: 1 of its 500 free requests per month. Car and walking: 1 Google request each.'
-            : 'Each suggestion is 1 Google request (Google has no public transport routes in Japan; NAVITIME does them there).'}
-          {segments.length > 0 && ' A suggestion replaces the current steps.'}
+            ? t('Public transport in Japan comes from NAVITIME: 1 of its 500 free requests per month. Car and walking: 1 Google request each.')
+            : t('Each suggestion is 1 Google request (Google has no public transport routes in Japan; NAVITIME does them there).')}
+          {segments.length > 0 && (' ' + t('A suggestion replaces the current steps.'))}
         </InfoTip>
         <UseFlight flights={flights} onUse={(f) => save([...segments, ...flightSegments(f)])} />
       </div>
@@ -484,7 +485,7 @@ function LegEditor({
                 newStepForm(true)
               ) : (
                 <button type="button" className="leg-add" onClick={() => setEditing({ kind: 'new', first: true })} disabled={editing != null}>
-                  <Icon name="plus" size={15} /> Add the way to {first?.fromName}
+                  <Icon name="plus" size={15} /> {t('Add the way to {name}', { name: first?.fromName ?? '' })}
                 </button>
               )
             ) : undefined
@@ -519,14 +520,14 @@ function LegEditor({
               ? undefined
               : (i) => (
                   <>
-                    <button type="button" className="step-action" title="Edit this step" aria-label="Edit this step" onClick={() => setEditing({ kind: 'edit', id: segments[i].id })}>
+                    <button type="button" className="step-action" title={t('Edit this step')} aria-label={t('Edit this step')} onClick={() => setEditing({ kind: 'edit', id: segments[i].id })}>
                       <Icon name="edit" size={14} />
                     </button>
                     <button
                       type="button"
                       className="step-action"
-                      title="Remove this step"
-                      aria-label="Remove this step"
+                      title={t('Remove this step')}
+                      aria-label={t('Remove this step')}
                       onClick={() => save(segments.filter((s) => s.id !== segments[i].id))}
                     >
                       <Icon name="close" size={14} />
@@ -538,28 +539,28 @@ function LegEditor({
             editMode
               ? (i) => (
                   <div className="step-tools">
-                    <button type="button" className="step-tool" title="Edit" aria-label="Edit" onClick={() => setEditing({ kind: 'edit', id: segments[i].id })}>
+                    <button type="button" className="step-tool" title={t('Edit')} aria-label={t('Edit')} onClick={() => setEditing({ kind: 'edit', id: segments[i].id })}>
                       <Icon name="edit" size={15} />
                     </button>
                     {hasGoogleKey && (
                       <button
                         type="button"
                         className="step-tool"
-                        title={segments[i].path.length > 1 ? 'Redraw on map' : 'Draw on map'}
-                        aria-label={segments[i].path.length > 1 ? 'Redraw on map' : 'Draw on map'}
+                        title={segments[i].path.length > 1 ? t('Redraw on map') : t('Draw on map')}
+                        aria-label={segments[i].path.length > 1 ? t('Redraw on map') : t('Draw on map')}
                         onClick={() => startDrawing(segments, i)}
                       >
                         <Icon name="drawMap" size={15} />
                       </button>
                     )}
-                    <button type="button" className="step-tool" title="Move up" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
+                    <button type="button" className="step-tool" title={t('Move up')} aria-label={t('Move up')} disabled={i === 0} onClick={() => move(i, -1)}>
                       <Icon name="up" size={15} />
                     </button>
                     <button
                       type="button"
                       className="step-tool"
-                      title="Move down"
-                      aria-label="Move down"
+                      title={t('Move down')}
+                      aria-label={t('Move down')}
                       disabled={i === segments.length - 1}
                       onClick={() => move(i, 1)}
                     >
@@ -568,8 +569,8 @@ function LegEditor({
                     <button
                       type="button"
                       className="step-tool remove"
-                      title="Remove"
-                      aria-label="Remove"
+                      title={t('Remove')}
+                      aria-label={t('Remove')}
                       onClick={() => save(segments.filter((s) => s.id !== segments[i].id))}
                     >
                       <Icon name="close" size={15} />
@@ -586,26 +587,26 @@ function LegEditor({
       {/* PC: one line. Phone: "Open in Google Maps … Edit route" above "Add step · Clear route". */}
       <div className="leg-footer">
         <a href={directionsUrl(from, to, segments)} target="_blank" rel="noreferrer" className="leg-footer-maps">
-          <Icon name="external" size={14} /> Open in Google Maps
+          <Icon name="external" size={14} /> {t('Open in Google Maps')}
         </a>
         <span className="leg-footer-break" aria-hidden="true" />
         <button type="button" className="link leg-footer-add" onClick={() => setEditing({ kind: 'new' })} disabled={editing != null}>
-          <Icon name="plus" size={14} /> Add step
+          <Icon name="plus" size={14} /> {t('Add step')}
         </button>
         {leg && (
           <button type="button" className="link leg-footer-clear" onClick={() => deleteLeg(leg.id)}>
-            <Icon name="close" size={14} /> Clear route
+            <Icon name="close" size={14} /> {t('Clear route')}
           </button>
         )}
         {segments.length > 0 && (
           <button type="button" className="link leg-edit-toggle" onClick={() => setEditMode(!editMode)} aria-pressed={editMode}>
             {editMode ? (
               <>
-                <Icon name="check" size={14} /> Done
+                <Icon name="check" size={14} /> {t('Done')}
               </>
             ) : (
               <>
-                <Icon name="edit" size={14} /> Edit route
+                <Icon name="edit" size={14} /> {t('Edit route')}
               </>
             )}
           </button>
@@ -619,9 +620,9 @@ function Alternatives({ leg, options, from, to, date }: { leg: Leg; options: Rou
   return (
     <details className="alternatives">
       <summary>
-        Other suggestions ({options.length})
+        {t('Other suggestions ({n})', { n: options.length })}
         {leg.alternativesDate && leg.alternativesDate !== date && (
-          <span className="muted small"> · times for {formatDay(leg.alternativesDate)}</span>
+          <span className="muted small"> · {t('times for {date}', { date: formatDay(leg.alternativesDate) })}</span>
         )}
       </summary>
       <ul>
@@ -633,10 +634,10 @@ function Alternatives({ leg, options, from, to, date }: { leg: Leg; options: Rou
               ))}{' '}
               {option.departureTime && option.arrivalTime && `· ${formatTime(option.departureTime)}–${formatTime(option.arrivalTime)} `}·{' '}
               {formatDuration(option.durationMinutes)}
-              {option.fare && ` · ${formatMoney(option.fare)}`} · {option.transfers ?? 0} transfer(s)
+              {option.fare && ` · ${formatMoney(option.fare)}`} · {tn(option.transfers ?? 0, '{n} transfer', '{n} transfers')}
             </span>
             <button type="button" className="link" onClick={() => chooseAlternative(leg, option, from, to)}>
-              Use
+              {t('Use')}
             </button>
           </li>
         ))}
@@ -659,11 +660,19 @@ function totalFares(segments: Segment[]): Money[] {
   return Object.entries(totals).map(([currency, amount]) => ({ amount, currency }))
 }
 
+const ERROR_KIND: Record<string, string> = {
+  'no-route': t('No route'),
+  auth: t('Key refused'),
+  timeout: t('No answer'),
+  network: t('Connection error'),
+  unknown: t('Error'),
+}
+
 function errorMessage(error: unknown): string {
   if (error instanceof RouteProviderError) {
     if (error.kind === 'not-configured') return `${error.message}`
-    if (error.kind === 'quota') return 'Monthly request limit reached. You can still add segments manually.'
-    return `${error.kind}: ${error.message}`
+    if (error.kind === 'quota') return t('Monthly request limit reached. You can still add segments manually.')
+    return `${ERROR_KIND[error.kind] ?? error.kind}: ${error.message}`
   }
   return error instanceof Error ? error.message : String(error)
 }

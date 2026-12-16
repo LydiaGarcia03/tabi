@@ -14,6 +14,7 @@ import { drawnPath } from '../mapLines'
 import { describeWindow, weekdayOf, windowFor } from '../planning/hours'
 import { BOOK_AHEAD_LABEL, BOOKED_LABEL } from '../planning/optionKinds'
 import { floorLabel } from '../places/floors'
+import { t } from '../i18n/t'
 
 export interface ItineraryPoint {
   name: string
@@ -52,7 +53,7 @@ export function buildItinerary(data: TripData, dayIds?: string[]): Itinerary {
     )
     // Base stops get no point of their own (the hotel would show up once per stop), only their routes.
     const route = dayRoute(day, places)
-    const label = (i: number) => (route[i].baseStop ? 'Base' : String(places.indexOf(route[i]) + 1))
+    const label = (i: number) => (route[i].baseStop ? t('Base') : String(places.indexOf(route[i]) + 1))
     route.forEach((place, i) => {
       const previous = route[i - 1]
       const arriving = previous ? (legs.get(legKey(previous.id, place.id))?.segments ?? []) : []
@@ -87,16 +88,16 @@ function placeDescription(
   arriving: Segment[],
   travelers: number,
 ): string {
-  const parts = [`Day ${dayNumber} · ${formatDay(day.date)}${day.title ? ` · ${day.title}` : ''}`]
-  if (place.plannedTime) parts.push(`Time: ${place.plannedTime}`)
+  const parts = [`${t('Day {n}', { n: dayNumber })} · ${formatDay(day.date)}${day.title ? ` · ${day.title}` : ''}`]
+  if (place.plannedTime) parts.push(t('Time: {time}', { time: place.plannedTime }))
   const hours = hoursText(place, day.date)
   if (hours) parts.push(hours)
-  if (place.inside) parts.push(`Floor: ${floorLabel(place.inside.floor)}`)
+  if (place.inside) parts.push(t('Floor: {floor}', { floor: floorLabel(place.inside.floor) }))
   if (place.address) parts.push(place.address)
-  if (place.cost) parts.push(`Cost: ${describePlaceCost(place, travelers)}`)
+  if (place.cost) parts.push(t('Cost: {cost}', { cost: describePlaceCost(place, travelers) }))
   if (place.bookAhead) parts.push(place.booked ? BOOKED_LABEL[place.bookAhead] : BOOK_AHEAD_LABEL[place.bookAhead])
   if (previous && arriving.length > 0) {
-    parts.push(`How to get here from ${previous.name}:\n${arriving.map((s) => `• ${segmentText(s)}`).join('\n')}`)
+    parts.push(`${t('How to get here from {name}:', { name: previous.name })}\n${arriving.map((s) => `• ${segmentText(s)}`).join('\n')}`)
   }
   if (place.notes.trim()) parts.push(place.notes.trim())
   return parts.join('\n\n')
@@ -104,12 +105,13 @@ function placeDescription(
 
 /** "Open 09:00–17:00 (last entry 16:30)" for the day's weekday, or "" when unknown. */
 export function hoursText(place: Place, date: string): string {
-  const window = describeWindow(windowFor(place.openingHours, weekdayOf(date)))
+  const hours = windowFor(place.openingHours, weekdayOf(date))
+  const window = describeWindow(hours)
   if (!window) return ''
   const note = place.openingHours?.note ? ` (${place.openingHours.note})` : ''
-  if (window === 'Closed') return `Closed this day${note}`
+  if (hours === 'closed') return `${t('Closed this day')}${note}`
   // "Open 24 hours" already says it (it read "Open Open 24 hours").
-  return window.startsWith('Open') ? `${window}${note}` : `Open ${window}${note}`
+  return hours !== 'unknown' && hours.some((i) => i.close === Infinity) ? `${window}${note}` : `${t('Open {hours}', { hours: window })}${note}`
 }
 
 /** One segment in one or two lines, e.g. "Subway · Ginza Line: Kanda (Exit 2) → Asakusa · 10:02–10:15 · 13 min · ¥178". */

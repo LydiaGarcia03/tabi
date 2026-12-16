@@ -1,6 +1,8 @@
 // Countries a trip can go to, with the currency used there (ISO 3166 → ISO 4217), and their time zone for
 // route suggestions. Names come from Chrome itself (Intl.DisplayNames), so this table stays small. Offline, no API.
 
+import { LANGUAGE } from '../i18n/language'
+
 /** The currency paid in each country. */
 export const COUNTRY_CURRENCY: Record<string, string> = {
   AD: 'EUR', AE: 'AED', AF: 'AFN', AG: 'XCD', AL: 'ALL', AM: 'AMD', AO: 'AOA', AR: 'ARS', AT: 'EUR', AU: 'AUD',
@@ -26,8 +28,8 @@ export const COUNTRY_CURRENCY: Record<string, string> = {
   ZA: 'ZAR', ZM: 'ZMW', ZW: 'ZWG',
 }
 
-const regionNames = new Intl.DisplayNames(['en'], { type: 'region' })
-const currencyNames = new Intl.DisplayNames(['en'], { type: 'currency' })
+const regionNames = new Intl.DisplayNames([LANGUAGE], { type: 'region' })
+const currencyNames = new Intl.DisplayNames([LANGUAGE], { type: 'currency' })
 
 /** "Japan" */
 export function countryName(code: string): string {

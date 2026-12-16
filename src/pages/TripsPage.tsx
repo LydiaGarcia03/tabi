@@ -1,141 +1,227 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { WIDE } from '../breakpoints'
+import { DeleteTripDialog } from '../components/DeleteTripDialog'
 import { Icon } from '../components/Icon'
-import { ImportBackup } from '../components/ImportBackup'
-import { dateRange, daysBetween, formatDate, today } from '../dates'
+import { ImportBackupSheet } from '../components/ImportBackup'
+import { NewTripSheet } from '../components/NewTrip'
+import { dateRange, daysBetween, today } from '../dates'
+import { tripDatesText } from '../tripDates'
 import { db } from '../db/db'
 import type { Trip } from '../db/model'
-import { createTrip } from '../db/trips'
-import { CountryPicker } from '../components/CountriesMoney'
-import { href, navigate } from '../router'
+import { usePendingDelete } from '../db/pendingDelete'
+import { cityGroups, routeStays } from '../db/stays'
+import { expenseNeedsBooking } from '../planning/journeys'
+import { href } from '../router'
 import { takeNewTripRequest } from '../tour/tour'
+import { useMediaQuery } from '../useMediaQuery'
+import { useSwipeRow } from '../useSwipeRow'
+import { t, tc, tn } from '../i18n/t'
 
+/**
+ * All trips (User's picks from mocks, 2026-12-15): "Import a backup" beside "New trip". Phones: the cards as
+ * before, a card swiped to the left deletes it. Computers (L2): the next trip (or the one happening) first with
+ * a few facts — never money: it shows too much —, then the later ones as rows, past trips folded; a quiet trash
+ * on each. Deleting asks first (DeleteTripDialog), then offers "Undo" (UndoDeleteBar).
+ */
 export function TripsPage() {
-  const trips = useLiveQuery(() => db.trips.orderBy('startDate').toArray())
+  const all = useLiveQuery(() => db.trips.orderBy('startDate').toArray())
+  const pending = usePendingDelete()
+  const wide = useMediaQuery(WIDE)
   // "Create my trip" at the end of the tour opens the form.
   const [creating, setCreating] = useState(takeNewTripRequest)
+  const [importing, setImporting] = useState(false)
+  const [deleting, setDeleting] = useState<Trip | null>(null)
 
-  if (!trips) return null
+  if (!all) return null
+  const trips = all.filter((trip) => trip.id !== pending?.tripId)
+  const now = today()
+  const past = trips.filter((trip) => trip.endDate < now).reverse()
+  const coming = trips.filter((trip) => trip.endDate >= now)
 
   return (
     <>
       <div className="page-title row between">
-        <h1>Trips</h1>
-        {!creating && (
-          <button type="button" className="primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" /> New trip
+        <h1>{t('Trips')}</h1>
+        <span className="row trips-actions">
+          <button type="button" className="import-button" onClick={() => setImporting(true)}>
+            <Icon name="upload" size={16} /> <span className="import-label-wide">{t('Import a backup')}</span>
+            <span className="import-label-phone">{t('Import')}</span>
           </button>
-        )}
+          <button type="button" className="primary" onClick={() => setCreating(true)}>
+            <Icon name="plus" /> {t('New trip')}
+          </button>
+        </span>
       </div>
 
-      {creating && <NewTripForm onCancel={() => setCreating(false)} />}
+      {creating && <NewTripSheet onClose={() => setCreating(false)} />}
 
-      {trips.length === 0 && !creating && (
+      {trips.length === 0 && (
         <section className="empty-state">
-          <p>No trips yet.</p>
-          <p className="muted small">Create one to start planning, or import a backup from another device.</p>
+          <p>{t('No trips yet.')}</p>
+          <p className="muted small">{t('Create one to start planning, or import a backup from another device.')}</p>
         </section>
       )}
 
-      <ul className="trip-cards">
-        {trips.map((trip) => (
-          <li key={trip.id}>
-            <TripCard trip={trip} />
-          </li>
-        ))}
-      </ul>
+      {wide ? (
+        <WideTrips coming={coming} past={past} onDelete={setDeleting} />
+      ) : (
+        <ul className="trip-cards">
+          {trips.map((trip) => (
+            <SwipeTripCard key={trip.id} trip={trip} onDelete={() => setDeleting(trip)} />
+          ))}
+        </ul>
+      )}
 
-      <details className="card disclosure">
-        <summary>Import a backup</summary>
-        <ImportBackup />
-      </details>
+      {importing && <ImportBackupSheet onClose={() => setImporting(false)} />}
+      {deleting && <DeleteTripDialog trip={deleting} onClose={() => setDeleting(null)} />}
     </>
+  )
+}
+
+/** Phones: the card as before; swiped to the left past the threshold it asks to delete the trip. */
+function SwipeTripCard({ trip, onDelete }: { trip: Trip; onDelete: () => void }) {
+  const { dx, handlers } = useSwipeRow(onDelete, 'left')
+  return (
+    <li className={`swipe-row trip-swipe${dx ? ' swiping' : ''}`} style={{ '--dx': `${dx}px` } as CSSProperties} {...handlers}>
+      <span className="swipe-under" aria-hidden="true">
+        <Icon name="trash" size={18} /> {t('Delete')}
+      </span>
+      <div className="swipe-content">
+        <TripCard trip={trip} />
+      </div>
+    </li>
   )
 }
 
 function TripCard({ trip }: { trip: Trip }) {
   const days = dateRange(trip.startDate, trip.endDate).length
   return (
-    <a className="trip-card" href={href({ page: 'trip', tripId: trip.id })}>
+    <a className="trip-card" href={href({ page: 'trip', tripId: trip.id })} draggable={false}>
       <span className="trip-card-name">{trip.name}</span>
       <span className="muted small">
-        {formatDate(trip.startDate)} – {formatDate(trip.endDate)} · {days} {days === 1 ? 'day' : 'days'}
+        {tripDatesText(trip)} · {tn(days, '{n} day', '{n} days')}
       </span>
       <span className="trip-card-when">{countdown(trip)}</span>
     </a>
   )
 }
 
+/** Computers (User's choice L2 without its date badge and money, 2026-12-15). */
+function WideTrips({ coming, past, onDelete }: { coming: Trip[]; past: Trip[]; onDelete: (trip: Trip) => void }) {
+  const [next, ...later] = coming
+  if (!next && past.length === 0) return null
+  return (
+    <div className="trips-wide">
+      {next ? <NextTrip trip={next} onDelete={() => onDelete(next)} /> : <span />}
+      <div className="trips-later">
+        {later.length > 0 && <p className="section-title">{t('Later · {n}', { n: later.length })}</p>}
+        {later.map((trip) => (
+          <TripRow key={trip.id} trip={trip} onDelete={() => onDelete(trip)} />
+        ))}
+        {past.length > 0 && (
+          <details className="card disclosure trips-past">
+            <summary>{t('Past trips · {n}', { n: past.length })}</summary>
+            <div className="trips-past-list">
+              {past.map((trip) => (
+                <TripRow key={trip.id} trip={trip} onDelete={() => onDelete(trip)} />
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function NextTrip({ trip, onDelete }: { trip: Trip; onDelete: () => void }) {
+  const facts = useLiveQuery(async () => {
+    const [stays, places, expenses] = await Promise.all([
+      db.stays.where('tripId').equals(trip.id).toArray(),
+      db.places.where('tripId').equals(trip.id).toArray(),
+      db.expenses.where('tripId').equals(trip.id).toArray(),
+    ])
+    // What to book, as the Checklist counts it (places needing a ticket/table, hotels, flights, booked transport).
+    const toBook = [
+      ...places.filter((p) => p.bookAhead != null).map((p) => !!p.booked),
+      ...expenses.filter((e) => !e.dayId && expenseNeedsBooking(e)).map((e) => !!e.booked),
+    ]
+    return {
+      cities: cityGroups(routeStays(stays)).map((group) => group[0].city),
+      booked: toBook.filter(Boolean).length,
+      toBook: toBook.length,
+    }
+  }, [trip.id])
+  const days = dateRange(trip.startDate, trip.endDate).length
+  const now = today()
+  const toStart = daysBetween(now, trip.startDate)
+  const happening = toStart <= 0
+
+  return (
+    <section className="card next-trip">
+      <div className="row between">
+        <span className="next-trip-kicker">{happening ? t('Happening now') : t('Next trip')}</span>
+        <TrashButton trip={trip} onClick={onDelete} />
+      </div>
+      <a className="next-trip-main" href={href({ page: 'trip', tripId: trip.id })}>
+        <span className="next-trip-text">
+          <strong className="next-trip-name">{trip.name}</strong>
+          <span className="muted small">
+            {tripDatesText(trip)} · {tn(days, '{n} day', '{n} days')}
+          </span>
+          {facts && facts.cities.length > 0 && <span className="small">{facts.cities.join(' → ')}</span>}
+        </span>
+        <span className="next-trip-count">
+          <span className="next-trip-number num">{happening ? t('Day {n}', { n: daysBetween(trip.startDate, now) + 1 }) : toStart}</span>
+          <span className="muted small">{happening ? t('of {n}', { n: days }) : toStart === 1 ? t('day to go') : t('days to go')}</span>
+        </span>
+      </a>
+      {facts && (
+        <div className="next-trip-facts">
+          <span>
+            <strong className="num">{facts.toBook ? t('{n} of {m}', { n: facts.booked, m: facts.toBook }) : '—'}</strong> {t('booked')}
+          </span>
+          <span>
+            <strong className="num">{facts.cities.length}</strong> {facts.cities.length === 1 ? t('city') : t('cities')}
+          </span>
+          <span>
+            <strong className="num">{trip.travelers ?? 1}</strong> {(trip.travelers ?? 1) === 1 ? t('traveler') : t('travelers')}
+          </span>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function TripRow({ trip, onDelete }: { trip: Trip; onDelete: () => void }) {
+  const days = dateRange(trip.startDate, trip.endDate).length
+  return (
+    <div className="trip-row">
+      <a href={href({ page: 'trip', tripId: trip.id })}>
+        <strong>{trip.name}</strong>
+        <span className="muted small">
+          {tripDatesText(trip)} · {tn(days, '{n} day', '{n} days')} · {countdown(trip)}
+        </span>
+      </a>
+      <TrashButton trip={trip} onClick={onDelete} />
+    </div>
+  )
+}
+
+/** A quiet trash like the app's other row tools (gray, red on hover). */
+function TrashButton({ trip, onClick }: { trip: Trip; onClick: () => void }) {
+  return (
+    <button type="button" className="ghost icon-button trip-trash" onClick={onClick} aria-label={t('Delete {name}', { name: trip.name })} title={t('Delete trip')}>
+      <Icon name="trash" size={18} />
+    </button>
+  )
+}
+
 function countdown(trip: Trip): string {
   const now = today()
   const toStart = daysBetween(now, trip.startDate)
-  if (toStart > 1) return `In ${toStart} days`
-  if (toStart === 1) return 'Tomorrow'
-  if (now <= trip.endDate) return `Day ${daysBetween(trip.startDate, now) + 1} · happening now`
-  return 'Done'
-}
-
-function NewTripForm({ onCancel }: { onCancel: () => void }) {
-  const [name, setName] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-  const [travelers, setTravelers] = useState('1')
-  const [countries, setCountries] = useState<string[]>([])
-  const invalidDates = !!startDate && !!endDate && endDate < startDate
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!name.trim() || !startDate || !endDate || invalidDates) return
-    const count = Number(travelers)
-    const tripId = await createTrip({
-      name: name.trim(),
-      startDate,
-      endDate,
-      travelers: Number.isInteger(count) && count >= 1 ? count : undefined,
-      countries,
-    })
-    navigate({ page: 'trip', tripId })
-  }
-
-  return (
-    <form className="card" onSubmit={submit}>
-      <h2>New trip</h2>
-      <label>
-        Name
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Japan 2028" required autoFocus />
-      </label>
-      <div className="field-row">
-        <label>
-          Start
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-        </label>
-        <label>
-          End
-          <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} required />
-        </label>
-        <label>
-          Travelers
-          <input type="number" min="1" step="1" inputMode="numeric" value={travelers} onChange={(e) => setTravelers(e.target.value)} />
-        </label>
-      </div>
-      {invalidDates && <p className="error">The end date must be on or after the start date.</p>}
-      <div>
-        <p className="field-label">Countries</p>
-        <CountryPicker
-          selected={countries}
-          onAdd={(code) => setCountries([...countries, code])}
-          onRemove={(code) => setCountries(countries.filter((c) => c !== code))}
-        />
-        <p className="muted small">Their currencies are added with today's rates; change them later in Trip settings.</p>
-      </div>
-      <div className="row">
-        <button type="submit" className="primary">
-          Create trip
-        </button>
-        <button type="button" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  )
+  if (toStart > 1) return t('In {n} days', { n: toStart })
+  if (toStart === 1) return t('Tomorrow')
+  if (now <= trip.endDate) return t('Day {n} · happening now', { n: daysBetween(trip.startDate, now) + 1 })
+  return tc('trip', 'Done')
 }

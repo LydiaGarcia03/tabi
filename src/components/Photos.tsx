@@ -4,6 +4,7 @@ import { MAX_PHOTOS, resizeImage } from '../db/photos'
 import { useReorder } from '../useReorder'
 import { Icon } from './Icon'
 import { InfoTip } from './InfoTip'
+import { t } from '../i18n/t'
 
 /** Shows a stored image through a temporary URL, released when no longer shown. */
 export function BlobImage({ image, alt, draggable }: { image: Blob; alt: string; draggable?: boolean }) {
@@ -22,7 +23,7 @@ export function LeadPhoto({ images, name }: { images: Blob[]; name: string }) {
   if (images.length === 0) return null
   return (
     <>
-      <button type="button" className="lead-photo" onClick={() => setOpen(true)} aria-label={`Photos of ${name} (${images.length})`}>
+      <button type="button" className="lead-photo" onClick={() => setOpen(true)} aria-label={t('Photos of {name} ({n})', { name, n: images.length })}>
         <BlobImage image={images[0]} alt="" />
         {images.length > 1 && <span className="lead-photo-more">+{images.length - 1}</span>}
       </button>
@@ -205,7 +206,7 @@ export function PhotoViewer({ images, start, name, onClose }: { images: Blob[]; 
     <dialog
       ref={dialog}
       className="photo-viewer"
-      aria-label={`Photos of ${name}`}
+      aria-label={t('Photos of {name}', { name })}
       // React passes portal events up to the opener's tree: a Sheet around it must not close too.
       onCancel={(e) => e.stopPropagation()}
       onClose={(e) => {
@@ -228,7 +229,7 @@ export function PhotoViewer({ images, start, name, onClose }: { images: Blob[]; 
     >
       <header className="photo-viewer-head">
         <strong>{name}</strong>
-        <button type="button" className="ghost icon-button" onClick={() => dialog.current?.close()} aria-label="Close" autoFocus>
+        <button type="button" className="ghost icon-button" onClick={() => dialog.current?.close()} aria-label={t('Close')} autoFocus>
           <Icon name="close" size={20} />
         </button>
       </header>
@@ -248,10 +249,10 @@ export function PhotoViewer({ images, start, name, onClose }: { images: Blob[]; 
         </div>
         {many && (
           <>
-            <button type="button" className="photo-viewer-arrow prev" onClick={() => step(-1)} aria-label="Previous photo">
+            <button type="button" className="photo-viewer-arrow prev" onClick={() => step(-1)} aria-label={t('Previous photo')}>
               <Icon name="back" size={22} />
             </button>
-            <button type="button" className="photo-viewer-arrow next" onClick={() => step(1)} aria-label="Next photo">
+            <button type="button" className="photo-viewer-arrow next" onClick={() => step(1)} aria-label={t('Next photo')}>
               <Icon name="forward" size={22} />
             </button>
             <span className="photo-viewer-count">
@@ -347,21 +348,20 @@ export function PhotoPicker({ images, name, onChange }: { images: Blob[]; name: 
     >
       <div className="photo-picker-head">
         <span className="field-label">
-          Photos ({images.length}/{MAX_PHOTOS})
+          {t('Photos ({n}/{max})', { n: images.length, max: MAX_PHOTOS })}
         </span>
         <span className="photo-picker-hd">
           <button
             type="button"
             className={`photo-hd-button${hd ? ' on' : ''}`}
             aria-pressed={hd}
-            title={hd ? 'HD on: photos added keep their original quality' : 'HD off: photos added are made smaller'}
+            title={hd ? t('HD on: photos added keep their original quality') : t('HD off: photos added are made smaller')}
             onClick={() => setHd(!hd)}
           >
-            HD
+            {t('HD')}
           </button>
-          <InfoTip label="About HD" align="end">
-            Photos added with HD on keep their original quality (maps, menus with small letters). They take more room on the
-            device, in Google Drive and in backups.
+          <InfoTip label={t('About HD')} align="end">
+            {t('Photos added with HD on keep their original quality (maps, menus with small letters). They take more room on the device, in Google Drive and in backups.')}
           </InfoTip>
         </span>
       </div>
@@ -375,7 +375,7 @@ export function PhotoPicker({ images, name, onChange }: { images: Blob[]; name: 
                 type="button"
                 className="photo-picker-view"
                 onClick={() => setViewing(images.indexOf(image))}
-                aria-label={`See photo ${i + 1}`}
+                aria-label={t('See photo {n}', { n: i + 1 })}
               >
                 <BlobImage image={image} alt={`Photo ${i + 1}`} draggable={false} />
               </button>
@@ -383,8 +383,8 @@ export function PhotoPicker({ images, name, onChange }: { images: Blob[]; name: 
                 <button
                   type="button"
                   className="photo-picker-grip"
-                  aria-label={`Move photo ${i + 1}: drag, or use the arrow keys`}
-                  title="Drag to change the order"
+                  aria-label={t('Move photo {n}: drag, or use the arrow keys', { n: i + 1 })}
+                  title={t('Drag to change the order')}
                   {...handleProps(id)}
                 >
                   <Icon name="grip" size={16} weight={3.2} />
@@ -393,19 +393,19 @@ export function PhotoPicker({ images, name, onChange }: { images: Blob[]; name: 
               <button
                 type="button"
                 className="photo-picker-remove"
-                aria-label={`Remove photo ${i + 1}`}
-                title="Remove"
+                aria-label={t('Remove photo {n}', { n: i + 1 })}
+                title={t('Remove')}
                 onClick={() => onChange(images.filter((other) => other !== image))}
               >
                 <Icon name="trash" size={15} />
               </button>
-              {i === 0 && images.length > 1 && <span className="photo-picker-cover">Cover</span>}
+              {i === 0 && images.length > 1 && <span className="photo-picker-cover">{t('Cover')}</span>}
             </figure>
           )
         })}
         {room > 0 && (
           <button type="button" className="photo-add" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? 'Adding…' : '+ Add photos'}
+            {busy ? t('Adding…') : t('+ Add photos')}
           </button>
         )}
       </div>
@@ -420,8 +420,8 @@ export function PhotoPicker({ images, name, onChange }: { images: Blob[]; name: 
           e.target.value = ''
         }}
       />
-      {images.length > 1 && <p className="muted small">Drag by the dots to change the order. The first one is the cover, shown in the lists.</p>}
-      <p className="muted small">From your gallery or files; on the PC you can also paste (Ctrl+V) or drop images here. Kept only on this device (and in backups).</p>
+      {images.length > 1 && <p className="muted small">{t('Drag by the dots to change the order. The first one is the cover, shown in the lists.')}</p>}
+      <p className="muted small">{t('From your gallery or files; on the PC you can also paste (Ctrl+V) or drop images here. Kept only on this device (and in backups).')}</p>
       {error && <p className="error small">{error}</p>}
       {viewing !== null && <PhotoViewer images={images} start={viewing} name={name} onClose={() => setViewing(null)} />}
     </div>

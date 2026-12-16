@@ -10,6 +10,7 @@ import type { Day, Leg, Place, Trip } from '../db/model'
 import { formatMoney, formatTime } from '../format'
 import { directionsStopsUrl } from '../googleMapsLinks'
 import { floorLabel } from '../places/floors'
+import { t } from '../i18n/t'
 
 /** Google Maps directions take an origin, a destination and at most 9 stops in between. */
 const STOPS_PER_LINK = 11
@@ -25,30 +26,30 @@ export function dayText(
   /** Rides paid by a rail pass in use: their fares aren't paid on the day. */
   covered?: Map<string, string>,
 ): string {
-  const blocks: string[][] = [[`*Day ${number} · ${formatDay(day.date)}${city ? ` · ${city}` : ''}*`, ...(day.title ? [`_${day.title}_`] : [])]]
+  const blocks: string[][] = [[`*${t('Day {n}', { n: number })} · ${formatDay(day.date)}${city ? ` · ${city}` : ''}*`, ...(day.title ? [`_${day.title}_`] : [])]]
   const route = dayRoute(day, places)
   if (places.length === 0) {
-    blocks.push(['Nothing planned yet.'])
+    blocks.push([t('Nothing planned yet.')])
     return join(blocks)
   }
 
   const summary: string[] = []
   const tickets = places.filter((p) => p.bookAhead && p.kind !== 'restaurant').map((p) => p.name)
   const tables = places.filter((p) => p.bookAhead && p.kind === 'restaurant').map((p) => p.name)
-  if (tickets.length) summary.push(`*Tickets:* ${tickets.join(', ')}`)
-  if (tables.length) summary.push(`*Reservations:* ${tables.join(', ')}`)
+  if (tickets.length) summary.push(`*${t('Tickets:')}* ${tickets.join(', ')}`)
+  if (tables.length) summary.push(`*${t('Reservations:')}* ${tables.join(', ')}`)
   const meals = places.flatMap((p) => {
     const meal = mealOf(p)
     return meal ? [`${p.name} (${meal})`] : []
   })
-  if (meals.length) summary.push(`*Meals:* ${meals.join(' · ')}`)
+  if (meals.length) summary.push(`*${t('Meals:')}* ${meals.join(' · ')}`)
   const fares = dayFares(route, legs, covered)
   if (fares.length) {
-    const suica = trip.countries?.includes('JP') ? ' (load the Suica)' : ''
-    summary.push(`*Fares:* ${fares.map(formatMoney).join(' + ')} per person${suica}`)
+    const suica = trip.countries?.includes('JP') ? ` ${t('(load the Suica)')}` : ''
+    summary.push(`*${t('Fares:')}* ${t('{amount} per person', { amount: fares.map(formatMoney).join(' + ') })}${suica}`)
   }
   const spending = placesSpending(places, trip, travelers)
-  if (spending) summary.push(`*Spending:* ≈ ${spending}${travelers > 1 ? ` for ${travelers}` : ''}`)
+  if (spending) summary.push(`*${t('Spending:')}* ≈ ${travelers > 1 ? t('{amount} for {n}', { amount: spending, n: travelers }) : spending}`)
   if (summary.length) blocks.push(summary)
 
   // "05:35 leave Meander → back ~21:10", from the ways to and from the hotel.
@@ -58,10 +59,10 @@ export function dayText(
   const back =
     last.baseStop && route.length > 1 ? legTimes(legs.get(legKey(route[route.length - 2].id, last.id))?.segments).arrive : undefined
   const ends: string[] = []
-  if (first.baseStop) ends.push(`${leave ? `${formatTime(leave)} ` : ''}leave ${first.name}`)
+  if (first.baseStop) ends.push(`${leave ? `${formatTime(leave)} ` : ''}${t('leave {name}', { name: first.name })}`)
   if (last.baseStop && route.length > 1) {
     const again = first.baseStop && first.name === last.name
-    ends.push(`back${again ? '' : ` to ${last.name}`}${back ? ` ~${formatTime(back)}` : ''}`)
+    ends.push(`${again ? t('back') : t('back to {name}', { name: last.name })}${back ? ` ~${formatTime(back)}` : ''}`)
   }
   if (ends.length) blocks.push([ends.join(' → ')])
 
@@ -77,8 +78,8 @@ export function dayText(
   )
 
   const links = routeLinks(route)
-  if (links.length === 1) blocks.push([`*Route on Google Maps:* ${links[0].url}`])
-  else if (links.length > 1) blocks.push(['*Route on Google Maps*', ...links.map((l) => `${l.label}: ${l.url}`)])
+  if (links.length === 1) blocks.push([`*${t('Route on Google Maps:')}* ${links[0].url}`])
+  else if (links.length > 1) blocks.push([`*${t('Route on Google Maps')}*`, ...links.map((l) => `${l.label}: ${l.url}`)])
   return join(blocks)
 }
 
@@ -91,7 +92,7 @@ function placeType(place: Place): string | undefined {
   return place.notes.trim().split('\n')[0]?.trim() || undefined
 }
 
-const NOT_A_MEAL = /caf[eé]|coffee|tea|sweet|dessert|bakery|dango|ice cream|snack|bar\b/i
+const NOT_A_MEAL = /caf[eé]|coffee|tea|sweet|dessert|bakery|dango|ice cream|snack|bar\b|doce|sobremesa|padaria|sorvete|lanche|postre|panader|helado|dulce|merienda/i
 
 /** Lunch or dinner by the planned time; cafés and sweets aren't meals. */
 function mealOf(place: Place): string | undefined {
@@ -99,15 +100,15 @@ function mealOf(place: Place): string | undefined {
   if (NOT_A_MEAL.test(placeType(place) ?? '') || NOT_A_MEAL.test(place.name)) return undefined
   const [h, m] = place.plannedTime.split(':').map(Number)
   const minutes = h * 60 + m
-  if (minutes < 10 * 60 + 30) return 'breakfast'
-  if (minutes >= 11 * 60 && minutes < 15 * 60 + 30) return 'lunch'
-  if (minutes >= 17 * 60 + 30) return 'dinner'
+  if (minutes < 10 * 60 + 30) return t('breakfast')
+  if (minutes >= 11 * 60 && minutes < 15 * 60 + 30) return t('lunch')
+  if (minutes >= 17 * 60 + 30) return t('dinner')
   return undefined
 }
 
 function bookTag(place: Place): string | undefined {
   if (!place.bookAhead) return undefined
-  return place.kind === 'restaurant' ? 'reservation' : 'ticket'
+  return place.kind === 'restaurant' ? t('reservation') : t('ticket')
 }
 
 /** Fares per person of the day's rides (taxis and cars are per car: left out), per currency. */
@@ -151,12 +152,12 @@ function routeLinks(route: RouteStop[]): { url: string; label: string }[] {
     return time ? period(time) : undefined
   })
   const named = periods.every((p) => p) && new Set(periods).size === periods.length
-  return parts.map((part, i) => ({ url: directionsStopsUrl(part), label: named ? periods[i]! : `Part ${i + 1}` }))
+  return parts.map((part, i) => ({ url: directionsStopsUrl(part), label: named ? periods[i]! : t('Part {n}', { n: i + 1 }) }))
 }
 
 function period(time: string): string {
   const hour = Number(time.slice(0, 2))
-  return hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'
+  return hour < 12 ? t('Morning') : hour < 18 ? t('Afternoon') : t('Evening')
 }
 
 /** Opens the phone's share sheet, or copies the text when sharing isn't available. Returns what happened. */

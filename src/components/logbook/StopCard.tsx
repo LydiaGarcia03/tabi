@@ -15,6 +15,7 @@ import { PlaceDetailsSheet } from './PlaceDetails'
 import { hoursText, segmentText } from '../../export/itinerary'
 import { distanceKm } from '../../geo'
 import { bearing, compassDirection, formatDistance, useHeading, type Position } from '../../location'
+import { t } from '../../i18n/t'
 
 /** A place of the chosen day, with what comes next. */
 export interface Stop {
@@ -34,7 +35,7 @@ export function GpsStatus({ position, error, radius }: { position: Position | nu
     return () => clearInterval(id)
   }, [])
   if (error) return <span className="warning small">{error}</span>
-  if (!position) return <span className="muted small">Looking for your position…</span>
+  if (!position) return <span className="muted small">{t('Looking for your position…')}</span>
   const age = Math.max(0, Math.round((now - position.time) / 1000))
   const metres = Math.round(position.accuracy)
   const tooRough = position.accuracy > radius
@@ -45,34 +46,33 @@ export function GpsStatus({ position, error, radius }: { position: Position | nu
         type="button"
         // Red when rougher than the arrival distance (arrivals may be missed: User, 2026-11-01); amber when only stale.
         className={`logbook-gps small${tooRough ? ' bad' : stale ? ' rough' : ''}${stale ? ' stale' : ''}`}
-        aria-label={`GPS precision ±${metres} m: what is this?`}
+        aria-label={t('GPS precision ±{n} m: what is this?', { n: metres })}
         onClick={() => setOpen(true)}
       >
         <span className="logbook-gps-dot" aria-hidden="true" />
-        <span className="logbook-gps-label">GPS</span> ±{metres} m
+        <span className="logbook-gps-label">{t('GPS')}</span> ±{metres} m
       </button>
       {open && (
-        <Sheet title="GPS precision" bottom onClose={() => setOpen(false)}>
+        <Sheet title={t('GPS precision')} bottom onClose={() => setOpen(false)}>
           <div className="gps-help">
             <p>
-              Your position is somewhere within <strong>{metres} m</strong> of where the phone puts you. GPS works without
-              internet.
+              {t('Your position is somewhere within')} <strong>{metres} m</strong> {t('of where the phone puts you. GPS works without internet.')}
             </p>
             <p className={tooRough ? 'bad' : stale ? 'rough' : 'good'}>
               {stale
-                ? `Not updated for ${age} s.`
+                ? t('Not updated for {n} s.', { n: age })
                 : tooRough
-                  ? `Rougher than your arrival distance (${radius} m): arrivals may be missed.`
-                  : 'Precise enough.'}
+                  ? t('Rougher than your arrival distance ({n} m): arrivals may be missed.', { n: radius })
+                  : t('Precise enough.')}
             </p>
-            <p className="field-label">If it's rough</p>
+            <p className="field-label">{t('If it\'s rough')}</p>
             <ul>
-              <li>Go outdoors, away from tall buildings; indoors and underground GPS barely works.</li>
-              <li>Wait a minute: in airplane mode the phone takes longer to find the satellites.</li>
-              <li>Check that Chrome has precise location: Android Settings → Apps → Chrome → Permissions → Location → Use precise location.</li>
+              <li>{t('Go outdoors, away from tall buildings; indoors and underground GPS barely works.')}</li>
+              <li>{t('Wait a minute: in airplane mode the phone takes longer to find the satellites.')}</li>
+              <li>{t('Check that Chrome has precise location: Android Settings → Apps → Chrome → Permissions → Location → Use precise location.')}</li>
             </ul>
-            <p className="field-label">If the compass arrow points the wrong way</p>
-            <p>Move the phone in a figure 8 a few times, away from magnets (magnetic cases, car mounts, laptops).</p>
+            <p className="field-label">{t('If the compass arrow points the wrong way')}</p>
+            <p>{t('Move the phone in a figure 8 a few times, away from magnets (magnetic cases, car mounts, laptops).')}</p>
           </div>
         </Sheet>
       )}
@@ -125,17 +125,17 @@ export function StopCard({
     <section className={`card logbook-stop${here ? ' here' : ''}`}>
       <div className="logbook-stop-head">
         <p className="logbook-kicker">
-          {here && <Icon name="pin" size={13} />} {here ? "You're at" : (kicker ?? 'Nearest')}
+          {here && <Icon name="pin" size={13} />} {here ? t('You\'re at') : (kicker ?? t('Nearest'))}
         </p>
         <span className="logbook-stop-tools">
           {position || error ? <GpsStatus position={position} error={error} radius={radius} /> : null}
           <DriverCardButton place={stop.place} />
           {(onPrev || onNext) && (
             <>
-              <button type="button" className="icon-button logbook-step" aria-label="Previous place" disabled={!onPrev} onClick={onPrev}>
+              <button type="button" className="icon-button logbook-step" aria-label={t('Previous place')} disabled={!onPrev} onClick={onPrev}>
                 <Icon name="back" size={16} />
               </button>
-              <button type="button" className="icon-button logbook-step" aria-label="Next place" disabled={!onNext} onClick={onNext}>
+              <button type="button" className="icon-button logbook-step" aria-label={t('Next place')} disabled={!onNext} onClick={onNext}>
                 <Icon name="forward" size={16} />
               </button>
             </>
@@ -158,7 +158,7 @@ export function StopCard({
             <StopTitle stop={stop} />
             <span className="small muted">
               {formatDistance(m)} {compassDirection(position!, stop.place)}
-              {here ? ' · within your arrival distance' : ` · about ${Math.max(1, Math.round((m / 1000 / 4.5) * 60))} min on foot`}
+              {here ? (' · ' + t('within your arrival distance')) : ` · ${t('about {n} min on foot', { n: Math.max(1, Math.round((m / 1000 / 4.5) * 60)) })}`}
             </span>
           </span>
         </div>
@@ -168,20 +168,20 @@ export function StopCard({
         <p className="logbook-passing small">
           <Icon name="pin" size={14} />
           <span>
-            You're at{' '}
+            {t('You\'re at')}{' '}
             <strong>
               {passing.stop.number} {passing.stop.place.name}
             </strong>{' '}
-            (later in the day) ·{' '}
+            {t('(later in the day) ·')}{' '}
             <button type="button" className="link" onClick={passing.onOpen}>
-              Open it
+              {t('Open it')}
             </button>
           </span>
         </p>
       )}
       {onShowWay && (
         <button type="button" className="link logbook-show-way" onClick={onShowWay}>
-          <Icon name="map" size={16} /> Show map
+          <Icon name="map" size={16} /> {t('Show map')}
         </button>
       )}
       <StopDetails stop={stop} date={date} travelers={travelers} withNext={withNext} />
@@ -203,7 +203,7 @@ function InsideLine({ place }: { place: Place }) {
     <div className="logbook-inside small">
       <Icon name="layers" size={16} />
       <span>
-        {way === 'up' ? 'Go up to ' : way === 'down' ? 'Go down to ' : 'Floor '}
+        {way === 'up' ? t('Go up to') : way === 'down' ? t('Go down to') : t('Floor')}{' '}
         <strong>{label}</strong>
         {ja && <span className="muted"> {ja}</span>}
         {inside.building && ` · ${inside.building}`}
@@ -231,7 +231,7 @@ function StopTitle({ stop }: { stop: Stop }) {
   return (
     <>
       <h2 className="logbook-stop-title">
-        <button type="button" className="logbook-title-button" onClick={() => setOpen(true)} aria-label={`Details and photos of ${stop.place.name}`}>
+        <button type="button" className="logbook-title-button" onClick={() => setOpen(true)} aria-label={t('Details and photos of {name}', { name: stop.place.name })}>
           {name}
           <Icon name="forward" size={18} />
         </button>
@@ -248,7 +248,7 @@ export function StopDetails({ stop, date, travelers, withNext = true }: { stop: 
   const until = place.plannedTime && formatMinutes(toMinutes(place.plannedTime) + (place.visitMinutes ?? DEFAULT_VISIT_MINUTES))
   const cost = placeCost(place, travelers)
   const facts = [
-    place.plannedTime && `Arrive at ${place.plannedTime} until ${until}`,
+    place.plannedTime && t('Arrive at {time} until {until}', { time: place.plannedTime, until: until ?? '' }),
     hoursText(place, date),
     cost && formatMoney(cost),
   ].filter(Boolean)
@@ -256,14 +256,14 @@ export function StopDetails({ stop, date, travelers, withNext = true }: { stop: 
     <div className="logbook-details">
       {facts.length > 0 && <p className="small">{facts.join(' · ')}</p>}
       {place.address && <p className="muted small">{place.address}</p>}
-      {place.notes.trim() ? <p className="logbook-notes">{place.notes.trim()}</p> : <p className="muted small">No notes.</p>}
+      {place.notes.trim() ? <p className="logbook-notes">{place.notes.trim()}</p> : <p className="muted small">{t('No notes.')}</p>}
       {withNext && next && (
         <div className="logbook-next small">
           <p className="logbook-kicker">
-            Next ·{' '}
+            {t('Next ·')}{' '}
             {next.baseStop ? (
               <>
-                <Icon name={baseIcon(next.baseStop.base)} size={13} /> back to base ({next.name})
+                <Icon name={baseIcon(next.baseStop.base)} size={13} /> {t('back to base ({name})', { name: next.name })}
               </>
             ) : (
               <>
@@ -279,7 +279,7 @@ export function StopDetails({ stop, date, travelers, withNext = true }: { stop: 
               ))}
             </ul>
           ) : (
-            <span className="muted"> — how to get there isn't planned yet</span>
+            <span className="muted"> {t('— how to get there isn\'t planned yet')}</span>
           )}
         </div>
       )}

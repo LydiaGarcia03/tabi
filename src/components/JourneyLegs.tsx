@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { addDays, formatDay } from '../dates'
 import type { Journey, JourneyLeg } from '../db/model'
+import { AirportInput } from './AirportInput'
 import { Icon } from './Icon'
 import {
   formatDuration,
@@ -12,6 +13,7 @@ import {
   totalMinutes,
   type Connection,
 } from '../planning/journeys'
+import { t } from '../i18n/t'
 
 /** True when a leg has times, numbers or aircraft (shown only in the detailed editor). */
 export function legsHaveDetails(journey: Journey): boolean {
@@ -26,7 +28,7 @@ export function ExtraInfo({ show, children }: { show: boolean; children: ReactNo
   if (!show) return <>{children}</>
   return (
     <div className="journey-extra">
-      <span className="journey-extra-title">Extra info</span>
+      <span className="journey-extra-title">{t('Extra info')}</span>
       {children}
     </div>
   )
@@ -54,7 +56,7 @@ export function JourneyLegsEditor({
 }) {
   const legs = journey.legs ?? []
   const isFlight = journey.mode === 'flight'
-  const noun = isFlight ? 'Flight' : 'Leg'
+  const noun = isFlight ? t('Flight') : t('Leg')
   const connections = journeyConnections(journey)
   const total = totalMinutes(journey)
   const carriers = journeyCarriers(journey)
@@ -90,12 +92,12 @@ export function JourneyLegsEditor({
 
   const mainAirline = carriers.length > 1 && (
     <label>
-      Main airline (its checked baggage usually applies on one ticket)
+      {t('Main airline (its checked baggage usually applies on one ticket)')}
       <select
         value={journey.carrier && carriers.includes(journey.carrier) ? journey.carrier : ''}
         onChange={(e) => onChange({ ...journey, carrier: e.target.value || undefined })}
       >
-        <option value="">Best guess{detailed ? ' (the one you fly longest)' : ''}</option>
+        <option value="">{t('Best guess')}{detailed ? (' ' + t('(the one you fly longest)')) : ''}</option>
         {carriers.map((c) => (
           <option key={c}>{c}</option>
         ))}
@@ -103,17 +105,20 @@ export function JourneyLegsEditor({
     </label>
   )
 
+  // Flights: the airports autocomplete; other transport: a plain field.
+  const placeField = (value: string, change: (text: string) => void, placeholder: string, label?: string) =>
+    isFlight ? (
+      <AirportInput value={value} onChange={change} placeholder={placeholder} aria-label={label} />
+    ) : (
+      <input value={value} onChange={(e) => change(e.target.value)} placeholder={placeholder} aria-label={label} />
+    )
+
   if (!detailed) {
     return (
       <div className="journey-legs">
         <ol className="journey-route">
           <li>
-            <input
-              value={legs[0]?.from ?? ''}
-              onChange={(e) => setLeg(0, { from: e.target.value })}
-              placeholder={isFlight ? 'From: Navegantes (NVT)' : 'From'}
-              aria-label="From"
-            />
+            {placeField(legs[0]?.from ?? '', (text) => setLeg(0, { from: text }), isFlight ? t('From: city or airport') : t('From'), t('From'))}
           </li>
           {legs.map((leg, i) => (
             <li key={i} className="journey-route-leg">
@@ -124,24 +129,24 @@ export function JourneyLegsEditor({
                 value={leg.carrier ?? ''}
                 list={isFlight ? 'airline-names' : undefined}
                 onChange={(e) => setLeg(i, { carrier: e.target.value })}
-                placeholder={isFlight ? 'Airline' : 'Operator'}
-                aria-label={`${noun} ${i + 1} ${isFlight ? 'airline' : 'operator'}`}
+                placeholder={isFlight ? t('Airline') : t('Operator')}
+                aria-label={isFlight ? t('Flight {n} airline', { n: i + 1 }) : t('Leg {n} operator', { n: i + 1 })}
               />
               <span aria-hidden="true">→</span>
-              <input
-                value={leg.to}
-                onChange={(e) => setPlace(i, 'to', e.target.value)}
-                placeholder={i < legs.length - 1 ? 'Connection (optional)' : isFlight ? 'To: Osaka (KIX)' : 'To'}
-                aria-label={i < legs.length - 1 ? `Connection ${i + 1}` : 'To'}
-              />
-              <button type="button" className="icon-button" onClick={() => removeLeg(i)} aria-label={`Remove ${noun.toLowerCase()} ${i + 1}`}>
+              {placeField(
+                leg.to,
+                (text) => setPlace(i, 'to', text),
+                i < legs.length - 1 ? t('Connection (optional)') : isFlight ? t('To: city or airport') : t('To'),
+                i < legs.length - 1 ? t('Connection {n}', { n: i + 1 }) : t('To'),
+              )}
+              <button type="button" className="icon-button" onClick={() => removeLeg(i)} aria-label={isFlight ? t('Remove flight {n}', { n: i + 1 }) : t('Remove leg {n}', { n: i + 1 })}>
                 <Icon name="close" size={16} />
               </button>
             </li>
           ))}
         </ol>
         <button type="button" onClick={addLeg}>
-          + Add a {noun.toLowerCase()}
+          {isFlight ? t('+ Add a flight') : t('+ Add a leg')}
         </button>
         {toggles}
         {mainAirline}
@@ -162,65 +167,65 @@ export function JourneyLegsEditor({
               </legend>
               <div className="field-row">
                 <label>
-                  From
-                  <input value={leg.from} onChange={(e) => setPlace(i, 'from', e.target.value)} placeholder={isFlight ? 'São Paulo (GRU)' : 'Shin-Osaka'} />
+                  {t('From')}
+                  {placeField(leg.from, (text) => setPlace(i, 'from', text), isFlight ? t('Type a city or airport') : t('Type a city or station'))}
                 </label>
                 <label>
-                  To
-                  <input value={leg.to} onChange={(e) => setPlace(i, 'to', e.target.value)} placeholder={isFlight ? 'Doha (DOH)' : 'Tokyo'} />
+                  {t('To')}
+                  {placeField(leg.to, (text) => setPlace(i, 'to', text), isFlight ? t('Type a city or airport') : t('Type a city or station'))}
                 </label>
               </div>
               <label>
-                {isFlight ? 'Airline' : 'Operator'}
+                {isFlight ? t('Airline') : t('Operator')}
                 <input value={leg.carrier ?? ''} list={isFlight ? 'airline-names' : undefined} onChange={(e) => setLeg(i, { carrier: e.target.value })} />
               </label>
               <ExtraInfo show={boxed}>
                 <div className="field-row time-fields">
                   <TimeAndDay
-                    label="Departs"
+                    label={t('Departs')}
                     date={journey.date}
                     time={leg.departTime}
                     day={leg.departDay}
                     onChange={(departTime, departDay) => setLeg(i, { departTime, departDay })}
                   />
                   <TimeAndDay
-                    label="Arrives"
+                    label={t('Arrives')}
                     date={journey.date}
                     time={leg.arriveTime}
                     day={leg.arriveDay}
                     onChange={(arriveTime, arriveDay) => setLeg(i, { arriveTime, arriveDay })}
                   />
-                  <DurationInput label={isFlight ? 'Flight time' : 'Travel time'} minutes={leg.minutes} onChange={(minutes) => setLeg(i, { minutes })} />
+                  <DurationInput label={isFlight ? t('Flight time') : t('Travel time')} minutes={leg.minutes} onChange={(minutes) => setLeg(i, { minutes })} />
                 </div>
                 <div className="field-row">
                   <label>
-                    {isFlight ? 'Flight number' : 'Number'}
-                    <input value={leg.number ?? ''} onChange={(e) => setLeg(i, { number: e.target.value })} placeholder={isFlight ? 'QR 774' : ''} />
+                    {isFlight ? t('Flight number') : t('Number')}
+                    <input value={leg.number ?? ''} onChange={(e) => setLeg(i, { number: e.target.value })} placeholder={isFlight ? t('As on the ticket') : ''} />
                   </label>
                   {isFlight && (
                     <label>
-                      Aircraft
-                      <input value={leg.aircraft ?? ''} onChange={(e) => setLeg(i, { aircraft: e.target.value })} placeholder="Airbus A350" />
+                      {t('Aircraft')}
+                      <input value={leg.aircraft ?? ''} onChange={(e) => setLeg(i, { aircraft: e.target.value })} placeholder={t('If you know it')} />
                     </label>
                   )}
                 </div>
               </ExtraInfo>
               <button type="button" className="link danger-outline" onClick={() => removeLeg(i)}>
-                Remove {noun.toLowerCase()} {i + 1}
+                {isFlight ? t('Remove flight {n}', { n: i + 1 }) : t('Remove leg {n}', { n: i + 1 })}
               </button>
             </fieldset>
           </li>
         ))}
       </ol>
       <button type="button" onClick={addLeg}>
-        + Add a {noun.toLowerCase()}
+        {isFlight ? t('+ Add a flight') : t('+ Add a leg')}
       </button>
 
       <p className="small journey-total">
         <strong>{legs.length - 1 === 1 ? '1 connection' : `${legs.length - 1} connections`}</strong>
         {total != null
-          ? ` · total ${formatDuration(total)} door to door (flights + layovers)`
-          : ' · fill in every time and flight time to get the total'}
+          ? ` · ${t('total {time} door to door (flights + layovers)', { time: formatDuration(total) })}`
+          : (' · ' + t('fill in every time and flight time to get the total'))}
       </p>
 
       {mainAirline}
@@ -263,7 +268,7 @@ export function JourneyItinerary({ journey, timesOnly = false }: { journey: Jour
     <details className="journey-itinerary">
       <summary className="small">
         {connections.length === 1 ? '1 connection' : `${connections.length} connections`}
-        {layover != null && ` · ${formatDuration(layover)} of layovers`}
+        {layover != null && ` · ${t('{time} of layovers', { time: formatDuration(layover) })}`}
         {warn && (
           <span className="warning">
             {' '}
@@ -336,9 +341,9 @@ export function journeyChips(journey: Journey): { text: string; warn?: boolean }
   else if (journey.stops) chips.push({ text: journey.stops })
   for (const c of journeyConnections(journey)) {
     // Warning chips get the warning icon where they are shown.
-    if (c.changesAirport) chips.push({ text: `change of airport in ${city(c.at)}`, warn: true })
+    if (c.changesAirport) chips.push({ text: t('change of airport in {city}', { city: city(c.at) }), warn: true })
     else if (c.minutes != null && c.minutes >= LONG_LAYOVER_MINUTES) chips.push({ text: `${formatDuration(c.minutes)} in ${city(c.at)}`, warn: true })
-    else if (c.minutes != null && c.minutes >= 0 && c.minutes < TIGHT_CONNECTION_MINUTES) chips.push({ text: `tight in ${city(c.at)}`, warn: true })
+    else if (c.minutes != null && c.minutes >= 0 && c.minutes < TIGHT_CONNECTION_MINUTES) chips.push({ text: t('tight in {city}', { city: city(c.at) }), warn: true })
   }
   if (journey.cabin) chips.push({ text: journey.cabin })
   return chips
@@ -348,15 +353,15 @@ export function journeyChips(journey: Journey): { text: string; warn?: boolean }
 export function ConnectionInfo({ connection }: { connection: Connection }) {
   const { minutes, at, changesAirport } = connection
   const warnings = [
-    changesAirport && 'Change of airport: you must cross the city between them, with your bags',
-    minutes != null && minutes < 0 && 'The next flight leaves before this one lands: check the times and days',
-    minutes != null && minutes >= 0 && minutes < TIGHT_CONNECTION_MINUTES && 'Tight connection',
-    minutes != null && minutes >= LONG_LAYOVER_MINUTES && 'Long layover',
+    changesAirport && t('Change of airport: you must cross the city between them, with your bags'),
+    minutes != null && minutes < 0 && t('The next flight leaves before this one lands: check the times and days'),
+    minutes != null && minutes >= 0 && minutes < TIGHT_CONNECTION_MINUTES && t('Tight connection'),
+    minutes != null && minutes >= LONG_LAYOVER_MINUTES && t('Long layover'),
   ].filter((w): w is string => !!w)
   return (
     <div className={`journey-connection${warnings.length ? ' warn' : ''}`}>
       <span>
-        <Icon name="clock" size={15} /> {minutes != null && minutes >= 0 ? `${formatDuration(minutes)} layover` : 'Layover'}
+        <Icon name="clock" size={15} /> {minutes != null && minutes >= 0 ? `${formatDuration(minutes)} layover` : t('Layover')}
         {at && ` in ${at}`}
       </span>
       {warnings.map((w) => (
@@ -389,11 +394,11 @@ function TimeAndDay({
       {label}
       <span className="row time-and-day">
         <input type="time" value={time ?? ''} onChange={(e) => onChange(e.target.value || undefined, day)} />
-        <select value={day ?? 0} onChange={(e) => onChange(time, Number(e.target.value) || undefined)} aria-label={`${label} day`}>
+        <select value={day ?? 0} onChange={(e) => onChange(time, Number(e.target.value) || undefined)} aria-label={t('{name}: day', { name: label })}>
           {/* Up to +4, not Google Flights' +2: a whole trip with long layovers takes days (User's 57 h to Japan). */}
           {Array.from({ length: Math.max(MAX_DAY_OFFSET, day ?? 0) + 1 }, (_, d) => d).map((d) => (
             <option key={d} value={d}>
-              {d === 0 ? 'same day' : `+${d}`}
+              {d === 0 ? t('same day') : `+${d}`}
               {date ? ` (${formatDay(addDays(date, d))})` : ''}
             </option>
           ))}
@@ -412,8 +417,8 @@ function DurationInput({ label, minutes, onChange }: { label: string; minutes?: 
     <label>
       {label}
       <span className="row time-and-day">
-        <input type="number" min="0" inputMode="numeric" value={h} onChange={(e) => update(e.target.value, m)} aria-label={`${label} hours`} placeholder="h" />
-        <input type="number" min="0" max="59" inputMode="numeric" value={m} onChange={(e) => update(h, e.target.value)} aria-label={`${label} minutes`} placeholder="min" />
+        <input type="number" min="0" inputMode="numeric" value={h} onChange={(e) => update(e.target.value, m)} aria-label={t('{name}: hours', { name: label })} placeholder="h" />
+        <input type="number" min="0" max="59" inputMode="numeric" value={m} onChange={(e) => update(h, e.target.value)} aria-label={t('{name}: minutes', { name: label })} placeholder="min" />
       </span>
     </label>
   )

@@ -11,6 +11,7 @@
     "names:update": "node scripts/update-japanese-names.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "holidays:update": "node scripts/update-holidays.mjs",
+    "airports:update": "node scripts/update-airports.mjs",
     "version:patch": "node scripts/bump-version.mjs patch",
     "version:minor": "node scripts/bump-version.mjs minor"
   },

@@ -31,6 +31,7 @@ import { SwipeRow } from '../components/logbook/SwipeRow'
 import { WayMap, type Way } from '../components/logbook/WayMap'
 import { WideDay } from '../components/logbook/WideDay'
 import { NotFound } from './TripPage'
+import { t } from '../i18n/t'
 
 const SETTINGS_KEY = 'tabi.logbook'
 const SWIPE_LEARNED_KEY = 'tabi.logbookSwiped'
@@ -119,9 +120,9 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
   const here = inReach(target)
   // In order, being at a later place doesn't take over the card: one line says so (choice 3B).
   const passing = settings.guide === 'order' && nearest !== target ? inReach(nearest) : undefined
-  const targetKicker = target && (settings.guide === 'order' ? `Next · ${target.number} of ${stops.length}` : 'Nearest')
+  const targetKicker = target && (settings.guide === 'order' ? t('Next · {n} of {m}', { n: target.number, m: stops.length }) : t('Nearest'))
   const guideChoice = (
-    <div className="segmented logbook-guide" role="radiogroup" aria-label="Guide me to">
+    <div className="segmented logbook-guide" role="radiogroup" aria-label={t('Guide me to')}>
       {GUIDES.map((g) => (
         <button
           key={g.value}
@@ -188,7 +189,7 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
         <Icon name={baseIcon(nightBase.base)} size={18} />
       </span>
       <span>
-        <strong className="small">Base</strong> <span className="muted small">{nightBase.base.name}</span>
+        <strong className="small">{t('Base')}</strong> <span className="muted small">{nightBase.base.name}</span>
       </span>
       <DriverCardButton stay={nightBase} />
     </div>
@@ -200,7 +201,7 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
       {/* Phones: no title (the bottom bar says where you are), like Options and Budget. */}
       <header className="hero logbook-hero">
         <p className="hero-kicker trip-kicker">{trip.name}</p>
-        <h1>Logbook</h1>
+        <h1>{t('Logbook')}</h1>
       </header>
 
       {/* One line (User's choice A from a mock, 2026-10-27): the day, Follow, and the settings — in a sheet on
@@ -215,15 +216,15 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
           type="button"
           className={tracking ? 'logbook-follow on' : 'primary logbook-follow'}
           aria-pressed={tracking}
-          title={tracking ? 'Stop following me' : 'Follow my location'}
+          title={tracking ? t('Stop following me') : t('Follow my location')}
           onClick={() => setTracking(!tracking)}
         >
-          <Icon name="locate" size={16} /> {tracking ? (wide ? 'Following' : 'On') : 'Follow'}
+          <Icon name="locate" size={16} /> {tracking ? (wide ? t('Following') : t('On')) : t('Follow')}
         </button>
         {wide ? (
           <span className="logbook-inline-settings">
-            <span className="small muted">Arrived within</span>
-            <span className="segmented logbook-radius" role="radiogroup" aria-label="Arrival distance">
+            <span className="small muted">{t('Arrived within')}</span>
+            <span className="segmented logbook-radius" role="radiogroup" aria-label={t('Arrival distance')}>
               {RADII.map((r) => (
                 <button
                   key={r}
@@ -245,15 +246,14 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
                 checked={settings.keepScreenOn}
                 onChange={(e) => setSettings({ keepScreenOn: e.target.checked })}
               />
-              Screen on
+              {t('Screen on')}
             </label>
-            <InfoTip label="About the logbook" align="end">
-              GPS works without internet; keep the app open: it can't follow you in the background. For a map without internet,
-              download the offline map on a day's page.
+            <InfoTip label={t('About the logbook')} align="end">
+              {t('GPS works without internet; keep the app open: it can\'t follow you in the background. For a map without internet, download the offline map on a day\'s page.')}
             </InfoTip>
           </span>
         ) : (
-          <button type="button" className="icon-button" aria-label="Logbook settings" title="Logbook settings" onClick={() => setShowSettings(true)}>
+          <button type="button" className="icon-button" aria-label={t('Logbook settings')} title={t('Logbook settings')} onClick={() => setShowSettings(true)}>
             <Icon name="settings" size={18} />
           </button>
         )}
@@ -263,8 +263,8 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
 
       {stops.length === 0 ? (
         <section className="empty-state">
-          <p>No places on this day.</p>
-          <p className="muted small">Add them on the day's page, then come back here during the trip.</p>
+          <p>{t('No places on this day.')}</p>
+          <p className="muted small">{t('Add them on the day\'s page, then come back here during the trip.')}</p>
         </section>
       ) : wide ? (
         <WideDay
@@ -290,10 +290,10 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
           {tracking && !target && (
             <section className="card logbook-stop">
               <div className="logbook-stop-head">
-                <p className="logbook-kicker">{position && !error ? 'All visited' : 'Finding you'}</p>
+                <p className="logbook-kicker">{position && !error ? t('All visited') : t('Finding you')}</p>
                 <GpsStatus position={position} error={error} radius={settings.radius} />
               </div>
-              {position && !error && <p className="small muted">Every place of this day is ticked as visited. Swipe one again to untick it.</p>}
+              {position && !error && <p className="small muted">{t('Every place of this day is ticked as visited. Swipe one again to untick it.')}</p>}
             </section>
           )}
           {card && (
@@ -310,11 +310,11 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
               onShowWay={cardWay ? () => setShowWay(true) : undefined}
             />
           )}
-          {!tracking && <p className="muted small logbook-hint">Tap Follow: the place you're at opens with its notes and the way to the next one.</p>}
+          {!tracking && <p className="muted small logbook-hint">{t('Tap Follow: the place you\'re at opens with its notes and the way to the next one.')}</p>}
 
           <section className="card logbook-day">
             <p className="logbook-kicker">
-              The day{visitedCount > 0 && ` · ${visitedCount} of ${stops.length} visited`}
+              {t('The day')}{visitedCount > 0 && ` · ${t('{n} of {m} visited', { n: visitedCount, m: stops.length })}`}
             </p>
             <ol className="logbook-list">
               {stops.map((stop) => {
@@ -352,13 +352,13 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
               })}
             </ol>
             {baseRow}
-            {!swipeLearned && <p className="muted small logbook-swipe-hint">Swipe a place to the right when you've visited it (again to untick).</p>}
+            {!swipeLearned && <p className="muted small logbook-swipe-hint">{t('Swipe a place to the right when you\'ve visited it (again to untick).')}</p>}
           </section>
         </>
       )}
 
       {showWay && cardWay && (
-        <Sheet title="The way there" onClose={() => setShowWay(false)}>
+        <Sheet title={t('The way there')} onClose={() => setShowWay(false)}>
           {wayMap(cardWay, true)}
         </Sheet>
       )}
@@ -370,20 +370,20 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
       )}
 
       {showSettings && (
-        <Sheet title="Logbook settings" bottom onClose={() => setShowSettings(false)}>
+        <Sheet title={t('Logbook settings')} bottom onClose={() => setShowSettings(false)}>
           <div className="logbook-settings">
             <div>
-              <p className="field-label">Guide me to</p>
+              <p className="field-label">{t('Guide me to')}</p>
               {guideChoice}
               <p className="muted small logbook-guide-note">
                 {settings.guide === 'order'
-                  ? "Next in order: the day's first place not ticked visited."
-                  : 'Nearest: the closest place not ticked visited, whatever its order.'}
+                  ? t('Next in order: the day\'s first place not ticked visited.')
+                  : t('Nearest: the closest place not ticked visited, whatever its order.')}
               </p>
             </div>
             <div>
-              <p className="field-label">Arrived when closer than</p>
-              <div className="segmented logbook-radius" role="radiogroup" aria-label="Arrival distance">
+              <p className="field-label">{t('Arrived when closer than')}</p>
+              <div className="segmented logbook-radius" role="radiogroup" aria-label={t('Arrival distance')}>
                 {RADII.map((r) => (
                   <button
                     key={r}
@@ -400,18 +400,18 @@ export function LogbookPage({ tripId, hasGoogleKey }: { tripId: string; hasGoogl
             </div>
             <label className="check">
               <input type="checkbox" checked={settings.keepScreenOn} onChange={(e) => setSettings({ keepScreenOn: e.target.checked })} />
-              Keep the screen on while following
+              {t('Keep the screen on while following')}
             </label>
             <a className="logbook-offline" href={href({ page: 'trip', tripId })}>
               <Icon name="map" size={18} />
               <span>
-                <strong>Offline map</strong>
-                <span className="muted small">On a day's page, switch to Offline map and download it (with internet, before you go).</span>
+                <strong>{t('Offline map')}</strong>
+                <span className="muted small">{t('On a day\'s page, switch to Offline map and download it (with internet, before you go).')}</span>
               </span>
               <Icon name="forward" size={16} />
             </a>
             <p className="muted small logbook-about">
-              <Icon name="info" size={14} /> GPS works without internet. Keep the app open: it can't follow you in the background.
+              <Icon name="info" size={14} /> {t('GPS works without internet. Keep the app open: it can\'t follow you in the background.')}
             </p>
           </div>
         </Sheet>

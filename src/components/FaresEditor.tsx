@@ -2,6 +2,7 @@ import { today } from '../dates'
 import type { OptionFare } from '../db/model'
 import { isStale } from '../planning/fares'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 interface Props {
   fares: OptionFare[]
@@ -35,13 +36,13 @@ export function FaresEditor({ fares, index, currency, suggestions, onChange }: P
 
   return (
     <div className="field fares-editor">
-      <span className="field-label">{several ? 'Fares (the marked one counts)' : 'Price'}</span>
+      <span className="field-label">{several ? t('Fares (the marked one counts)') : t('Price')}</span>
       <div className="fares-head" aria-hidden="true">
         {several && <span />}
-        <span>Fare</span>
-        <span>Bags</span>
-        <span>Price ({currency})</span>
-        <span>Seen on</span>
+        <span>{t('Fare')}</span>
+        <span>{t('Bags')}</span>
+        <span>{t('Price ({code})', { code: currency })}</span>
+        <span>{t('Seen on')}</span>
         {several && <span />}
       </div>
       <ol className={`fares-rows${several ? ' several' : ''}`}>
@@ -55,21 +56,21 @@ export function FaresEditor({ fares, index, currency, suggestions, onChange }: P
                   name="chosen-fare"
                   checked={i === index}
                   onChange={() => onChange(rows, i)}
-                  aria-label={`Use ${label} for the price`}
+                  aria-label={t('Use {name} for the price', { name: label })}
                 />
               )}
               <input
                 value={fare.name ?? ''}
                 list="fare-names"
                 onChange={(e) => set(i, { name: e.target.value })}
-                placeholder={several ? 'Light, Classic…' : 'Fare (optional)'}
-                aria-label={`Fare ${i + 1} name`}
+                placeholder={several ? t('Fare name') : t('Fare (optional)')}
+                aria-label={t('Fare {n}: name', { n: i + 1 })}
               />
               <input
                 value={fare.bags ?? ''}
                 onChange={(e) => set(i, { bags: e.target.value })}
-                placeholder="+1 × 23 kg"
-                aria-label={`${label} bags`}
+                placeholder={t('Bags included')}
+                aria-label={t('{name}: bags', { name: label })}
               />
               <input
                 type="number"
@@ -86,8 +87,8 @@ export function FaresEditor({ fares, index, currency, suggestions, onChange }: P
                 value={fare.seenOn ?? ''}
                 max={today()}
                 onChange={(e) => set(i, { seenOn: e.target.value || undefined })}
-                aria-label={`${label} price seen on`}
-                title="When you saw this price"
+                aria-label={t('{name} price seen on', { name: label })}
+                title={t('When you saw this price')}
               />
               {several && (
                 <button type="button" className="ghost icon-button" onClick={() => remove(i)} aria-label={`Remove ${label}`}>
@@ -104,8 +105,8 @@ export function FaresEditor({ fares, index, currency, suggestions, onChange }: P
         ))}
       </datalist>
       <button type="button" className="link toggle-link" onClick={() => onChange([...rows, {}], index)}>
-        <span>+ Add a fare</span>
-        <span className="muted small">another fare of the same flights (bags, price)</span>
+        <span>{t('+ Add a fare')}</span>
+        <span className="muted small">{t('another fare of the same flights (bags, price)')}</span>
       </button>
     </div>
   )

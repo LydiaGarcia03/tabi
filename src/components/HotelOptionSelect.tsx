@@ -8,6 +8,7 @@ import { Icon } from './Icon'
 import { ItineraryTags } from './OptionDetails'
 import { OptionThumb } from './OptionPicker'
 import { useDismiss } from '../useDismiss'
+import { t } from '../i18n/t'
 
 const located = (o: TripOption) => o.lat != null && o.lng != null
 
@@ -118,7 +119,7 @@ export function HotelOptionSelect({
         className="option-select-button"
         aria-haspopup="listbox"
         aria-expanded={expanded}
-        aria-label="Your hotel options"
+        aria-label={t('Your hotel options')}
         aria-activedescendant={expanded && active ? `hotel-select-${active}` : undefined}
         onClick={() => (expanded ? setExpanded(false) : show())}
         onKeyDown={onKeyDown}
@@ -129,12 +130,12 @@ export function HotelOptionSelect({
             <span className="option-select-name">{selected.name}</span>
           </>
         ) : (
-          <span className="option-select-name muted">Choose one…</span>
+          <span className="option-select-name muted">{t('Choose one…')}</span>
         )}
         <Icon name={expanded ? 'up' : 'down'} size={18} />
       </button>
       {expanded && (
-        <ul className="option-select-list" role="listbox" ref={list} aria-label="Your hotel options" style={place}>
+        <ul className="option-select-list" role="listbox" ref={list} aria-label={t('Your hotel options')} style={place}>
           {hotels.map((h) => (
             <li
               key={h.id}
@@ -151,14 +152,14 @@ export function HotelOptionSelect({
               <span className="option-select-text">
                 <span className="option-select-name">
                   {isFavorite(h) && (
-                    <span className="status-mark favorite" title="Favorite">
+                    <span className="status-mark favorite" title={t('Favorite')}>
                       <Icon name="star" size={14} filled />
                     </span>
                   )}
                   {h.name}
                 </span>
                 {!located(h) ? (
-                  <span className="muted small">Not on the map yet</span>
+                  <span className="muted small">{t('Not on the map yet')}</span>
                 ) : (
                   itineraryState(h, ids) && (
                     <span className="hotel-select-tags">

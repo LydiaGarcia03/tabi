@@ -9,6 +9,7 @@ import {
 import { formatDate } from '../dates'
 import { tripBaggage } from '../planning/baggage'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 const PREMIUM_LABEL: Record<AirlineInfo['premiumEconomy'], string> = {
   yes: 'Yes',
@@ -40,19 +41,19 @@ export function BaggageBreakdown({
   const bags = tripBaggage(carriers, { main, fare, checkedBags: checkedBags ?? 1 })
   if (bags.airlines.length === 0) {
     return bags.unknown.length ? (
-      <p className="muted small">Not in the airline guide: {bags.unknown.join(', ')} (check their baggage rules on their sites).</p>
+      <p className="muted small">{t('Not in the airline guide:')} {bags.unknown.join(', ')} {t('(check their baggage rules on their sites).')}</p>
     ) : null
   }
   const several = bags.airlines.length > 1
   const mainRow = bags.checked.perAirline.find((r) => r.airline.name === bags.checked.main?.name) ?? bags.checked.perAirline[0]
-  const limit = (name?: string) => (name ? <span className="muted"> · {name} sets the limit</span> : null)
+  const limit = (name?: string) => (name ? <span className="muted"> · {name} {t('sets the limit')}</span> : null)
 
   return (
     <div className={`bag-box small${compact ? ' compact' : ''}`}>
       {!compact && (
         <div className="bag-head">
           <strong>
-            <Icon name="suitcase" size={16} /> Economy baggage{several ? ' that works on every flight' : ` · ${bags.airlines[0].name}`}
+            <Icon name="suitcase" size={16} /> {several ? t('Economy baggage that works on every flight') : `${t('Economy baggage')} · ${bags.airlines[0].name}`}
           </strong>
           {several && <span className={`tag bag-alike ${bags.similarity >= 0.85 ? 'good' : bags.similarity >= 0.6 ? 'ok' : 'low'}`}>{alikeLabel(bags.similarity)}</span>}
         </div>
@@ -60,16 +61,16 @@ export function BaggageBreakdown({
       <dl className="bag-rows">
         <div>
           <dt>
-            <Icon name="purse" size={15} /> Personal item
+            <Icon name="purse" size={15} /> {t('Personal item')}
           </dt>
           <dd>
-            {bags.personal.fits ? describeBag(bags.personal.fits) : several ? 'none on some flights: one piece only' : 'none (one piece only)'}
+            {bags.personal.fits ? describeBag(bags.personal.fits) : several ? t('none on some flights: one piece only') : t('none (one piece only)')}
             {limit(bags.personal.strictest)}
           </dd>
         </div>
         <div>
           <dt>
-            <Icon name="suitcase" size={15} /> Carry-on
+            <Icon name="suitcase" size={15} /> {t('Carry-on')}
           </dt>
           <dd>
             {describeBag(bags.carryOn.fits)}
@@ -78,7 +79,7 @@ export function BaggageBreakdown({
         </div>
         <div>
           <dt>
-            <Icon name="checked" size={15} /> Checked
+            <Icon name="checked" size={15} /> {t('Checked')}
           </dt>
           <dd>
             {checkedBags != null ? (
@@ -98,14 +99,13 @@ export function BaggageBreakdown({
       </dl>
       {several && !compact && (
         <p className="muted bag-note">
-          On <strong>one ticket</strong> the main airline's checked allowance ({bags.checked.main?.name}) usually covers the whole trip; on
-          separate tickets each airline's own rules apply and you check in again.
+          {t("On one ticket the main airline's checked allowance ({name}) usually covers the whole trip; on separate tickets each airline's own rules apply and you check in again.", { name: bags.checked.main?.name ?? '' })}
         </p>
       )}
-      {bags.unknown.length > 0 && <p className="warning">Not in the guide: {bags.unknown.join(', ')}: check their rules too.</p>}
+      {bags.unknown.length > 0 && <p className="warning">{t('Not in the guide: {names}: check their rules too.', { names: bags.unknown.join(', ') })}</p>}
       {!compact && (
         <details className="bag-details">
-          <summary>{several ? 'What each airline allows' : 'Details and what to confirm'}</summary>
+          <summary>{several ? t('What each airline allows') : t('Details and what to confirm')}</summary>
           <AirlineRules airlines={bags.airlines} />
         </details>
       )}
@@ -114,12 +114,12 @@ export function BaggageBreakdown({
 }
 
 function alikeLabel(similarity: number): string {
-  return similarity >= 0.85 ? 'Rules alike' : similarity >= 0.6 ? 'Rules differ a bit' : 'Rules differ'
+  return similarity >= 0.85 ? t('Rules alike') : similarity >= 0.6 ? t('Rules differ a bit') : t('Rules differ')
 }
 
 /** For each airline, the cheapest fare that includes the bags you need. */
 function CheapestFares({ bags }: { bags: ReturnType<typeof tripBaggage> }) {
-  if (bags.checked.needed === 0) return <>not needed</>
+  if (bags.checked.needed === 0) return <>{t('not needed')}</>
   return (
     <span className="bag-fares">
       {bags.checked.perAirline.map(({ airline, cheapestWithBags }) => (
@@ -130,7 +130,7 @@ function CheapestFares({ bags }: { bags: ReturnType<typeof tripBaggage> }) {
               {fareName(cheapestWithBags.fare)} <span className="muted">({describeChecked(cheapestWithBags)})</span>
             </>
           ) : (
-            <span className="warning">no fare includes {bags.checked.needed}</span>
+            <span className="warning">{t('no fare includes')} {bags.checked.needed}</span>
           )}
         </span>
       ))}
@@ -149,14 +149,14 @@ function AirlineRules({ airlines }: { airlines: AirlineInfo[] }) {
           </h4>
           <dl className="bag-rows">
             <div>
-              <dt>Personal item</dt>
+              <dt>{t('Personal item')}</dt>
               <dd>
                 {describeBag(a.personalItem)}
                 {a.personalItem?.note && <span className="muted"> ({a.personalItem.note})</span>}
               </dd>
             </div>
             <div>
-              <dt>Carry-on</dt>
+              <dt>{t('Carry-on')}</dt>
               <dd>
                 {describeBag(a.carryOn)}
                 {a.carryOn.note && <span className="muted"> ({a.carryOn.note})</span>}
@@ -164,7 +164,7 @@ function AirlineRules({ airlines }: { airlines: AirlineInfo[] }) {
               </dd>
             </div>
             <div>
-              <dt>Checked</dt>
+              <dt>{t('Checked')}</dt>
               <dd>
                 {a.checked.map((r) => (
                   <span key={r.fare} className="bag-fare">
@@ -172,17 +172,17 @@ function AirlineRules({ airlines }: { airlines: AirlineInfo[] }) {
                     {r.note && <span className={/confirm/i.test(r.note) ? 'warning' : 'muted'}> ({r.note})</span>}
                   </span>
                 ))}
-                {a.checkedMax && <span className="muted">Max per bag: {describeBag(a.checkedMax)}</span>}
+                {a.checkedMax && <span className="muted">{t('Max per bag:')} {describeBag(a.checkedMax)}</span>}
               </dd>
             </div>
             <div>
-              <dt>Comfort</dt>
+              <dt>{t('Comfort')}</dt>
               <dd>
-                Legroom {a.legroom?.economy ?? 'not published'} · Premium economy: {PREMIUM_LABEL[a.premiumEconomy].toLowerCase()}
+                {t('Legroom')} {a.legroom?.economy ?? t('not published')} {t('· Premium economy:')} {PREMIUM_LABEL[a.premiumEconomy].toLowerCase()}
               </dd>
             </div>
           </dl>
-          {a.toConfirm.length > 0 && <p className="warning">Confirm: {a.toConfirm.join('; ')}</p>}
+          {a.toConfirm.length > 0 && <p className="warning">{t('Confirm:')} {a.toConfirm.join('; ')}</p>}
         </section>
       ))}
     </div>
@@ -190,10 +190,10 @@ function AirlineRules({ airlines }: { airlines: AirlineInfo[] }) {
 }
 
 const SCOPES: [AirlineInfo['scope'], string][] = [
-  ['international', 'Brazil → Japan'],
-  ['americas', 'The Americas'],
-  ['brazil', 'Inside Brazil'],
-  ['japan-domestic', 'Inside Japan'],
+  ['international', t('Brazil → Japan')],
+  ['americas', t('The Americas')],
+  ['brazil', t('Inside Brazil')],
+  ['japan-domestic', t('Inside Japan')],
 ]
 
 /**
@@ -210,13 +210,13 @@ export function AirlineGuideTable({ highlight }: { highlight: string[] }) {
     <details className="card disclosure airline-guide">
       <summary>
         <span>
-          <Icon name="suitcase" size={16} /> Airline guide
-          <span className="muted small airline-guide-sub">Baggage, premium economy and legroom by airline</span>
+          <Icon name="suitcase" size={16} /> {t('Airline guide')}
+          <span className="muted small airline-guide-sub">{t('Baggage, premium economy and legroom by airline')}</span>
         </span>
       </summary>
       <header className="row between wrap">
         <div className="row wrap">
-          <div className="segmented" role="radiogroup" aria-label="Flights">
+          <div className="segmented" role="radiogroup" aria-label={t('Flights')}>
             {SCOPES.map(([id, label]) => (
               <button key={id} type="button" role="radio" aria-checked={scope === id} className={scope === id ? 'active' : ''} onClick={() => setScope(id)}>
                 {label}
@@ -226,41 +226,40 @@ export function AirlineGuideTable({ highlight }: { highlight: string[] }) {
           {highlight.length > 0 && (
             <label className="check">
               <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
-              Only airlines in my options
+              {t('Only airlines in my options')}
             </label>
           )}
         </div>
       </header>
       <p className="muted small">
-        Economy rules for flights starting in Brazil, researched on the airlines' own pages on {formatDate(AIRLINE_GUIDE_UPDATED)}.
-        Rules change and depend on the fare: always confirm on the ticket before buying. Red = sources disagreed or didn't say.
+        {t('Economy rules for flights starting in Brazil, researched on the airlines\' own pages on')} {formatDate(AIRLINE_GUIDE_UPDATED)}{t('. Rules change and depend on the fare: always confirm on the ticket before buying. Red = sources disagreed or didn\'t say.')}
       </p>
 
       {airlines.length === 0 ? (
-        <p className="muted small">None of your options' airlines are in the guide for these flights.</p>
+        <p className="muted small">{t('None of your options\' airlines are in the guide for these flights.')}</p>
       ) : (
         <div className="table-scroll">
           <table className="compare-table airline-table">
             <thead>
               <tr>
-                <th>Airline</th>
-                <th>Personal item</th>
-                <th>Carry-on</th>
-                <th>Checked (by fare)</th>
-                <th>Premium economy</th>
-                <th>Legroom</th>
+                <th>{t('Airline')}</th>
+                <th>{t('Personal item')}</th>
+                <th>{t('Carry-on')}</th>
+                <th>{t('Checked (by fare)')}</th>
+                <th>{t('Premium economy')}</th>
+                <th>{t('Legroom')}</th>
               </tr>
             </thead>
             <tbody>
               {airlines.map((a) => (
                 <tr key={a.name} className={highlight.includes(a.name) ? 'mine' : ''}>
-                  <td data-label="Airline">
+                  <td data-label={t('Airline')}>
                     <strong>{a.name}</strong>
                     <span className="muted small airline-meta">
                       {[a.hub, a.alliance, a.type === 'low-cost' ? 'low-cost' : ''].filter(Boolean).join(' · ')}
                     </span>
                   </td>
-                  <td data-label="Personal item">
+                  <td data-label={t('Personal item')}>
                     {describeBag(a.personalItem)}
                     {a.personalItem?.note && a.personalItem.cm && <span className="muted small"> ({a.personalItem.note})</span>}
                   </td>
@@ -269,7 +268,7 @@ export function AirlineGuideTable({ highlight }: { highlight: string[] }) {
                     {a.carryOn.note && a.carryOn.cm && <span className="muted small"> ({a.carryOn.note})</span>}
                     {a.cabinNote && <span className="muted small airline-meta">{a.cabinNote}</span>}
                   </td>
-                  <td data-label="Checked">
+                  <td data-label={t('Checked')}>
                     <ul className="fare-list">
                       {a.checked.map((r) => (
                         <li key={r.fare}>
@@ -280,19 +279,19 @@ export function AirlineGuideTable({ highlight }: { highlight: string[] }) {
                     </ul>
                     {a.checkedMax && (
                       <span className="muted small">
-                        Max per bag: {[a.checkedMax.kg && `${a.checkedMax.kg} kg`, a.checkedMax.linearCm && `${a.checkedMax.linearCm} cm total`].filter(Boolean).join(', ')}
+                        {t('Max per bag:')} {[a.checkedMax.kg && `${a.checkedMax.kg} kg`, a.checkedMax.linearCm && t('{n} cm total', { n: a.checkedMax.linearCm })].filter(Boolean).join(', ')}
                       </span>
                     )}
                   </td>
-                  <td data-label="Premium economy">{PREMIUM_LABEL[a.premiumEconomy]}</td>
-                  <td data-label="Legroom">
+                  <td data-label={t('Premium economy')}>{PREMIUM_LABEL[a.premiumEconomy]}</td>
+                  <td data-label={t('Legroom')}>
                     {a.legroom?.economy || a.legroom?.premiumEconomy ? (
                       <>
-                        {a.legroom.economy && <span className="airline-meta">Economy: {a.legroom.economy}</span>}
-                        {a.legroom.premiumEconomy && <span className="airline-meta">Premium: {a.legroom.premiumEconomy}</span>}
+                        {a.legroom.economy && <span className="airline-meta">{t('Economy:')} {a.legroom.economy}</span>}
+                        {a.legroom.premiumEconomy && <span className="airline-meta">{t('Premium:')} {a.legroom.premiumEconomy}</span>}
                       </>
                     ) : (
-                      <span className="muted small">not published</span>
+                      <span className="muted small">{t('not published')}</span>
                     )}
                   </td>
                 </tr>
@@ -303,18 +302,18 @@ export function AirlineGuideTable({ highlight }: { highlight: string[] }) {
       )}
 
       <details className="airline-details">
-        <summary className="small">Notes, what to confirm and sources</summary>
+        <summary className="small">{t('Notes, what to confirm and sources')}</summary>
         {airlines.map((a) => (
           <div key={a.name} className="airline-sources small">
             <strong>{a.name}</strong>
             {a.notes.map((n) => (
               <p key={n}>{n}</p>
             ))}
-            {a.toConfirm.length > 0 && <p className="warning">Confirm: {a.toConfirm.join('; ')}</p>}
+            {a.toConfirm.length > 0 && <p className="warning">{t('Confirm:')} {a.toConfirm.join('; ')}</p>}
             <p>
               {a.sources.map((s, i) => (
                 <a key={s} href={s} target="_blank" rel="noreferrer">
-                  Source {i + 1}
+                  {t('Source')} {i + 1}
                 </a>
               ))}
             </p>

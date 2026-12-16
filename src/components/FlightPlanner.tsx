@@ -8,6 +8,7 @@ import { googleFlightsUrl, planFlights, planJourney, type FlightPlan, type Prior
 import { loadJson, saveJson } from '../settings'
 import { BaggageBreakdown } from './AirlineGuide'
 import { Icon } from './Icon'
+import { t, tn } from '../i18n/t'
 
 interface Saved {
   from: string
@@ -24,10 +25,10 @@ const FEEDERS = Object.keys(BRAZIL_FEEDER_HUBS)
 const HUBS = AIRPORTS.filter((a) => a.country === 'other')
 
 const PRIORITIES: [Priority, string][] = [
-  ['balanced', 'Best overall'],
-  ['baggage', 'Alike baggage'],
-  ['fastest', 'Fastest'],
-  ['comfort', 'Comfort'],
+  ['balanced', t('Best overall')],
+  ['baggage', t('Alike baggage')],
+  ['fastest', t('Fastest')],
+  ['comfort', t('Comfort')],
 ]
 
 const SHOWN = 8
@@ -90,9 +91,7 @@ export function FlightPlanner({ trip, onSaved }: { trip: Trip; onSaved: () => vo
   return (
     <div className="flight-planner">
       <p className="muted small">
-        Tell where you leave from and where you go, the airlines and connections you accept. The planner builds the possible
-        itineraries and ranks them by baggage, time, connections and comfort. Prices and schedules aren't available to the app:
-        each plan opens the search on Google Flights.
+        {t('Tell where you leave from and where you go, the airlines and connections you accept. The planner builds the possible itineraries and ranks them by baggage, time, connections and comfort. Prices and schedules aren\'t available to the app: each plan opens the search on Google Flights.')}
       </p>
 
       <datalist id="planner-airports">
@@ -102,24 +101,24 @@ export function FlightPlanner({ trip, onSaved }: { trip: Trip; onSaved: () => vo
       </datalist>
       <div className="field-row">
         <label>
-          From
-          <input value={state.from} list="planner-airports" onChange={(e) => update({ from: e.target.value })} placeholder="Navegantes (NVT)" />
-          {state.from && from.length === 0 && <span className="warning small">Airport not known: pick one from the list</span>}
+          {t('From')}
+          <input value={state.from} list="planner-airports" onChange={(e) => update({ from: e.target.value })} placeholder={t('Type a city or airport')} />
+          {state.from && from.length === 0 && <span className="warning small">{t('Airport not known: pick one from the list')}</span>}
         </label>
         <label>
-          To
-          <input value={state.to} list="planner-airports" onChange={(e) => update({ to: e.target.value })} placeholder="Osaka (KIX)" />
-          {state.to && to.length === 0 && <span className="warning small">Airport not known: pick one from the list</span>}
+          {t('To')}
+          <input value={state.to} list="planner-airports" onChange={(e) => update({ to: e.target.value })} placeholder={t('Type a city or airport')} />
+          {state.to && to.length === 0 && <span className="warning small">{t('Airport not known: pick one from the list')}</span>}
         </label>
       </div>
       <label>
-        Date (for the Google Flights search)
+        {t('Date (for the Google Flights search)')}
         <input type="date" value={state.date} onChange={(e) => update({ date: e.target.value })} />
       </label>
 
       <div className="field">
-        <span className="field-label">Airlines you accept</span>
-        <div className="chip-picker" role="group" aria-label="Airlines you accept">
+        <span className="field-label">{t('Airlines you accept')}</span>
+        <div className="chip-picker" role="group" aria-label={t('Airlines you accept')}>
           {[...LONG_HAUL, ...FEEDERS].map((name) => (
             <button
               key={name}
@@ -132,12 +131,12 @@ export function FlightPlanner({ trip, onSaved }: { trip: Trip; onSaved: () => vo
             </button>
           ))}
         </div>
-        <span className="muted small">LATAM, GOL and Azul are the flight inside Brazil to the airport where the long flight leaves.</span>
+        <span className="muted small">{t('LATAM, GOL and Azul are the flight inside Brazil to the airport where the long flight leaves.')}</span>
       </div>
 
       <div className="field">
-        <span className="field-label">Connections abroad you accept (optional)</span>
-        <div className="chip-picker" role="group" aria-label="Connections you accept">
+        <span className="field-label">{t('Connections abroad you accept (optional)')}</span>
+        <div className="chip-picker" role="group" aria-label={t('Connections you accept')}>
           {HUBS.map((a) => (
             <button
               key={a.code}
@@ -150,23 +149,23 @@ export function FlightPlanner({ trip, onSaved }: { trip: Trip; onSaved: () => vo
             </button>
           ))}
         </div>
-        <span className="muted small">{state.connections.length === 0 ? 'None picked: any of them.' : 'Only these (connections in Brazil are always allowed).'}</span>
+        <span className="muted small">{state.connections.length === 0 ? t('None picked: any of them.') : t('Only these (connections in Brazil are always allowed).')}</span>
       </div>
 
       <div className="field-row">
         <div className="field">
-          <span className="field-label">Checked bags you need</span>
-          <div className="segmented" role="radiogroup" aria-label="Checked bags you need">
+          <span className="field-label">{t('Checked bags you need')}</span>
+          <div className="segmented" role="radiogroup" aria-label={t('Checked bags you need')}>
             {[0, 1, 2].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={state.checkedBags === n} className={state.checkedBags === n ? 'active' : ''} onClick={() => update({ checkedBags: n })}>
-                {n === 0 ? 'None' : n}
+                {n === 0 ? t('None') : n}
               </button>
             ))}
           </div>
         </div>
         <div className="field">
-          <span className="field-label">What matters most</span>
-          <div className="segmented" role="radiogroup" aria-label="What matters most">
+          <span className="field-label">{t('What matters most')}</span>
+          <div className="segmented" role="radiogroup" aria-label={t('What matters most')}>
             {PRIORITIES.map(([value, label]) => (
               <button key={value} type="button" role="radio" aria-checked={state.priority === value} className={state.priority === value ? 'active' : ''} onClick={() => update({ priority: value })}>
                 {label}
@@ -177,10 +176,10 @@ export function FlightPlanner({ trip, onSaved }: { trip: Trip; onSaved: () => vo
       </div>
 
       <h3 className="planner-results-title">
-        {from.length && to.length ? `${plans.length} possible ${plans.length === 1 ? 'itinerary' : 'itineraries'}` : 'Itineraries'}
+        {from.length && to.length ? tn(plans.length, '{n} possible itinerary', '{n} possible itineraries') : t('Itineraries')}
       </h3>
       {from.length > 0 && to.length > 0 && plans.length === 0 && (
-        <p className="muted small">No itinerary with these airlines and connections. Accept more airlines or connections.</p>
+        <p className="muted small">{t('No itinerary with these airlines and connections. Accept more airlines or connections.')}</p>
       )}
       <ol className="plan-list">
         {plans.slice(0, showAll ? undefined : SHOWN).map((plan, i) => (
@@ -197,20 +196,19 @@ export function FlightPlanner({ trip, onSaved }: { trip: Trip; onSaved: () => vo
       </ol>
       {plans.length > SHOWN && !showAll && (
         <button type="button" className="link" onClick={() => setShowAll(true)}>
-          Show all {plans.length}
+          {t('Show all')} {plans.length}
         </button>
       )}
       {saved.length > 0 && (
         <p className="small">
-          {saved.length} saved to your transport options.{' '}
+          {tn(saved.length, '{n} saved to your transport options.', '{n} saved to your transport options.')}{' '}
           <button type="button" className="link" onClick={onSaved}>
-            See them
+            {t('See them')}
           </button>
         </p>
       )}
       <p className="muted small">
-        Routes researched on {formatDate(FLIGHT_NETWORK_UPDATED)}; times are estimates (distance + connections). Always confirm on
-        Google Flights.
+        {t('Routes researched on {date}; times are estimates (distance + connections). Always confirm on Google Flights.', { date: formatDate(FLIGHT_NETWORK_UPDATED) })}
       </p>
     </div>
   )
@@ -245,13 +243,13 @@ function PlanCard({
         </span>
       </div>
 
-      <ol className="plan-route" aria-label="Flights">
+      <ol className="plan-route" aria-label={t('Flights')}>
         {plan.segments.map((s, i) => (
           <li key={i}>
             <span className="plan-airport">{s.from}</span>
             <span className="plan-flight">
               {s.airline}
-              {s.alternatives?.length ? <span className="muted"> (or {s.alternatives.join(', ')})</span> : null}{' '}
+              {s.alternatives?.length ? <span className="muted"> {t('(or {names})', { names: s.alternatives.join(', ') })}</span> : null}{' '}
               <span className="muted">~{formatHours(Math.round(s.hours * 4) / 4)}</span>
             </span>
             {i === plan.segments.length - 1 && <span className="plan-airport">{s.to}</span>}
@@ -260,23 +258,23 @@ function PlanCard({
       </ol>
 
       <p className="small plan-facts">
-        <strong>~{formatHours(Math.round(plan.hours * 2) / 2)}</strong> total ·{' '}
-        {plan.connections === 0 ? 'direct' : `${plan.connections} ${plan.connections === 1 ? 'connection' : 'connections'} (${via.join(', ')})`}
+        <strong>~{formatHours(Math.round(plan.hours * 2) / 2)}</strong> {t('total ·')}{' '}
+        {plan.connections === 0 ? t('direct') : `${tn(plan.connections, '{n} connection', '{n} connections')} (${via.join(', ')})`}
         {plan.separateTickets && (
-          <span className="warning"> · long flights on different airline groups: maybe separate tickets (bags not checked through, missed-connection risk)</span>
+          <span className="warning"> {t('· long flights on different airline groups: maybe separate tickets (bags not checked through, missed-connection risk)')}</span>
         )}
         {plan.segments.some((s) => BRAZIL_FEEDER_HUBS[s.airline]) && (
-          <span className="muted"> · check the flight inside Brazil is on the same ticket, so bags go straight to Japan</span>
+          <span className="muted"> {t('· check the flight inside Brazil is on the same ticket, so bags go straight to Japan')}</span>
         )}
       </p>
 
       <div className="plan-scores small">
         {(
           [
-            ['baggage', 'Baggage'],
-            ['time', 'Time'],
-            ['connections', 'Connections'],
-            ['comfort', 'Comfort'],
+            ['baggage', t('Baggage')],
+            ['time', t('Time')],
+            ['connections', t('Connections')],
+            ['comfort', t('Comfort')],
           ] as const
         ).map(([key, label]) => (
           <span key={key}>
@@ -289,15 +287,15 @@ function PlanCard({
 
       <div className="row wrap">
         <a className="button" href={googleFlightsUrl(plan, date || undefined)} target="_blank" rel="noreferrer">
-          <Icon name="external" size={16} /> Check price on Google Flights
+          <Icon name="external" size={16} /> {t('Check price on Google Flights')}
         </a>
         <button type="button" className={saved ? '' : 'primary'} disabled={saved} onClick={onSave}>
           {saved ? (
             <>
-              <Icon name="check" size={16} /> Saved
+              <Icon name="check" size={16} /> {t('Saved')}
             </>
           ) : (
-            'Save as option'
+            t('Save as option')
           )}
         </button>
       </div>

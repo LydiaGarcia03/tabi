@@ -2,6 +2,7 @@ import { addDays, daysBetween } from '../dates'
 import { iconSvg, type IconName } from '../iconPaths'
 import { db } from './db'
 import type { Stay, StayBase, Trip } from './model'
+import { t } from '../i18n/t'
 
 export async function addStay(input: Omit<Stay, 'id'>): Promise<string> {
   const id = crypto.randomUUID()
@@ -68,7 +69,7 @@ const cityNames = (on: Stay[]) => on.map((s) => s.city).filter((c, i, all) => al
 export function cityLabel(stays: Stay[], date: string): string {
   const on = staysOn(stays, date)
   const dayTrip = on.find(isDayTrip)
-  if (dayTrip) return `${dayTrip.city} · day trip`
+  if (dayTrip) return `${dayTrip.city} · ${t('day trip')}`
   return cityNames(on).join(' → ')
 }
 

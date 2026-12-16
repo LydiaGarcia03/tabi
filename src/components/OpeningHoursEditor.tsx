@@ -2,6 +2,7 @@ import type { OpeningHours, TimeRange } from '../db/model'
 import { ALL_DAY, formatMinutes, isAllDay, toMinutes, WEEKDAYS } from '../planning/hours'
 import { useDraft } from '../useDraft'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 type Mode = 'none' | 'same' | 'varies'
 type DayHours = TimeRange[] | null
@@ -12,9 +13,9 @@ const DEFAULT_RANGES: TimeRange[] = [{ open: '09:00', close: '17:00' }]
 
 /** The three ways, with a shorter label for phones. */
 const MODES: [Mode, string, string][] = [
-  ['none', 'Not set', 'Not set'],
-  ['same', 'Same every day', 'Every day'],
-  ['varies', 'Varies by day', 'By day'],
+  ['none', t('Not set'), 'Not set'],
+  ['same', t('Same every day'), t('Every day')],
+  ['varies', t('Varies by day'), t('By day')],
 ]
 
 interface Props {
@@ -61,11 +62,11 @@ export function OpeningHoursEditor({ value, onChange, bare = false }: Props) {
   const Box = bare ? 'div' : 'fieldset'
   return (
     <Box className={`hours-editor${bare ? ' bare' : ''}`}>
-      {!bare && <legend>Opening hours</legend>}
+      {!bare && <legend>{t('Opening hours')}</legend>}
       {/* "Open on" inside the choice, before its buttons (User, 2026-11-01): it reads "Open on: Same every day". */}
-      <div className="segmented hours-mode" role="radiogroup" aria-label="Open on">
+      <div className="segmented hours-mode" role="radiogroup" aria-label={t('Open on')}>
         <span className="hours-mode-label" aria-hidden="true">
-          Open on
+          {t('Open on')}
         </span>
         {MODES.map(([m, label, short]) => (
           <button
@@ -93,7 +94,7 @@ export function OpeningHoursEditor({ value, onChange, bare = false }: Props) {
                   type="button"
                   className={`day-toggle${days[d] ? ' active' : ''}`}
                   aria-pressed={days[d] != null}
-                  title={days[d] ? `Open on ${WEEKDAYS[d]}` : `Closed on ${WEEKDAYS[d]}`}
+                  title={days[d] ? t('Open on {day}', { day: WEEKDAYS[d] }) : t('Closed on {day}', { day: WEEKDAYS[d] })}
                   onClick={() => setDay(d, days[d] ? null : shared)}
                 >
                   {WEEKDAYS[d]}
@@ -102,9 +103,9 @@ export function OpeningHoursEditor({ value, onChange, bare = false }: Props) {
             </div>
           </div>
           {anyOpen ? (
-            <RangesEditor ranges={shared} onChange={setSharedRanges} label="Every open day" />
+            <RangesEditor ranges={shared} onChange={setSharedRanges} label={t('Every open day')} />
           ) : (
-            <p className="muted small">Closed every day. Tap the days it opens.</p>
+            <p className="muted small">{t('Closed every day. Tap the days it opens.')}</p>
           )}
         </>
       )}
@@ -119,7 +120,7 @@ export function OpeningHoursEditor({ value, onChange, bare = false }: Props) {
                   type="button"
                   className={`day-toggle${ranges ? ' active' : ''}`}
                   aria-pressed={ranges != null}
-                  title={ranges ? `Open on ${WEEKDAYS[d]} (tap to close)` : `Closed on ${WEEKDAYS[d]} (tap to open)`}
+                  title={ranges ? t('Open on {day} (tap to close)', { day: WEEKDAYS[d] }) : t('Closed on {day} (tap to open)', { day: WEEKDAYS[d] })}
                   onClick={() => setDay(d, ranges ? null : (firstOpen(days) ?? DEFAULT_RANGES))}
                 >
                   {WEEKDAYS[d]}
@@ -127,7 +128,7 @@ export function OpeningHoursEditor({ value, onChange, bare = false }: Props) {
                 {ranges ? (
                   <RangesEditor ranges={ranges} onChange={(next) => setDay(d, next)} label={WEEKDAYS[d]} />
                 ) : (
-                  <span className="muted small hours-closed">Closed</span>
+                  <span className="muted small hours-closed">{t('Closed')}</span>
                 )}
               </li>
             )
@@ -141,8 +142,8 @@ export function OpeningHoursEditor({ value, onChange, bare = false }: Props) {
           className="hours-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Hours note · last entry 16:30, closed on holidays…"
-          aria-label="Hours note"
+          placeholder={t('Hours note · last entry 16:30, closed on holidays…')}
+          aria-label={t('Hours note')}
         />
       )}
     </Box>
@@ -157,8 +158,8 @@ function RangesEditor({ ranges, onChange, label }: { ranges: TimeRange[]; onChan
       type="button"
       className="ghost icon-button hours-add"
       onClick={() => add(from)}
-      aria-label={`Add hours on ${label}`}
-      title="Add hours after a break (e.g. lunch and dinner)"
+      aria-label={t('Add hours on {day}', { day: label })}
+      title={t('Add hours after a break (e.g. lunch and dinner)')}
     >
       <Icon name="plus" size={16} />
     </button>
@@ -170,14 +171,14 @@ function RangesEditor({ ranges, onChange, label }: { ranges: TimeRange[]; onChan
         <span className="hours-range">
           <span className="hours-times all-day">
             <Icon name="clock" size={15} />
-            Open 24 hours
+            {t('Open 24 hours')}
           </span>
           <button
             type="button"
             className="hours-24 active"
             aria-pressed="true"
-            aria-label={`${label}: open all day`}
-            title="Open 24 hours (tap to set times)"
+            aria-label={t('{day}: open all day', { day: label })}
+            title={t('Open 24 hours (tap to set times)')}
             onClick={() => onChange(DEFAULT_RANGES)}
           >
             24h
@@ -199,14 +200,14 @@ function RangesEditor({ ranges, onChange, label }: { ranges: TimeRange[]; onChan
               <Icon name="clock" size={15} />
               <input
                 type="time"
-                aria-label={`${label} opens${which}`}
+                aria-label={`${t('{day} opens', { day: label })}${which}`}
                 value={range.open}
                 onChange={(e) => e.target.value && set(i, { open: e.target.value })}
               />
               <span className="hours-dash">–</span>
               <input
                 type="time"
-                aria-label={`${label} closes${which}`}
+                aria-label={`${t('{day} closes', { day: label })}${which}`}
                 value={range.close}
                 onChange={(e) => e.target.value && set(i, { close: e.target.value })}
               />
@@ -216,8 +217,8 @@ function RangesEditor({ ranges, onChange, label }: { ranges: TimeRange[]; onChan
                 type="button"
                 className="ghost icon-button hours-remove"
                 onClick={() => onChange(ranges.filter((_, j) => j !== i))}
-                aria-label={`Remove ${label} hours${which}`}
-                title="Remove these hours"
+                aria-label={`${t('Remove the hours of {day}', { day: label })}${which}`}
+                title={t('Remove these hours')}
               >
                 <Icon name="close" size={16} />
               </button>
@@ -226,8 +227,8 @@ function RangesEditor({ ranges, onChange, label }: { ranges: TimeRange[]; onChan
                 type="button"
                 className="hours-24"
                 aria-pressed="false"
-                aria-label={`${label}: open all day`}
-                title="Open 24 hours"
+                aria-label={t('{day}: open all day', { day: label })}
+                title={t('Open 24 hours')}
                 onClick={() => onChange([ALL_DAY])}
               >
                 24h

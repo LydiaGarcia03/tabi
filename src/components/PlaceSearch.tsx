@@ -4,6 +4,7 @@ import { searchPlaces, type PlaceResult } from '../places/googlePlaces'
 import { formatCoordinates, parseCoordinates, type LatLng } from '../places/coordinates'
 import { DAY_MAP_ID } from './DayMap'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 interface Props {
   onAdd: (place: PlaceResult | { name: string; lat: number; lng: number }) => Promise<void>
@@ -52,13 +53,13 @@ export function PlaceSearch({ onAdd, region }: Props) {
       <form onSubmit={search} className="row">
         <input
           type="search"
-          placeholder="Search a place (e.g. Senso-ji) or paste coordinates"
+          placeholder={t('Search a place (e.g. Senso-ji) or paste coordinates')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search a place"
+          aria-label={t('Search a place')}
         />
         <button type="submit" disabled={status === 'searching'}>
-          {status === 'searching' ? 'Searching…' : 'Search'}
+          {status === 'searching' ? t('Searching…') : t('Search')}
         </button>
       </form>
       {status === 'error' && <p className="error">{error}</p>}
@@ -68,16 +69,16 @@ export function PlaceSearch({ onAdd, region }: Props) {
             <li>
               <div>
                 <strong>
-                  <Icon name="pin" size={15} /> Point at {formatCoordinates(point)}
+                  <Icon name="pin" size={15} /> {t('Point at {name}', { name: formatCoordinates(point) })}
                 </strong>
-                <div className="muted small">A custom pin: rename it in the place's editor.</div>
+                <div className="muted small">{t('A custom pin: rename it in the place\'s editor.')}</div>
               </div>
               <button type="button" onClick={() => addAndClose({ name: 'Custom pin', ...point })}>
-                Add
+                {t('Add')}
               </button>
             </li>
           )}
-          {!point && results.length === 0 && <li className="muted">No places found.</li>}
+          {!point && results.length === 0 && <li className="muted">{t('No places found.')}</li>}
           {results.map((r) => (
             <li key={r.googlePlaceId}>
               <div>
@@ -85,7 +86,7 @@ export function PlaceSearch({ onAdd, region }: Props) {
                 {r.address && <div className="muted small">{r.address}</div>}
               </div>
               <button type="button" onClick={() => addAndClose(r)}>
-                Add
+                {t('Add')}
               </button>
             </li>
           ))}
@@ -98,7 +99,7 @@ export function PlaceSearch({ onAdd, region }: Props) {
                 setPoint(null)
               }}
             >
-              Close results
+              {t('Close results')}
             </button>
           </li>
         </ul>

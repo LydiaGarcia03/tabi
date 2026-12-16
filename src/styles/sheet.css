@@ -122,6 +122,11 @@ dialog.sheet::backdrop {
   .sheet-handle {
     display: none;
   }
+
+  /* A short confirmation (deleting a trip). */
+  dialog.sheet.narrow {
+    width: min(440px, calc(100% - 32px));
+  }
 }
 
 /* One-tap choices that wrap (types of hotel, restaurant…). */

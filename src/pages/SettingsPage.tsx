@@ -6,6 +6,7 @@ import { installApp, useInstallState } from '../install'
 import { SettingsPanel } from '../SettingsPanel'
 import { href, settingsBackHref } from '../router'
 import { setTheme, useTheme, type ThemeChoice } from '../theme'
+import { t } from '../i18n/t'
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Same as device' },
@@ -18,25 +19,25 @@ export function SettingsPage() {
   return (
     <>
       <div className="page-title row">
-        <a className="icon-button" href={settingsBackHref()} aria-label="Back" title="Back">
+        <a className="icon-button" href={settingsBackHref()} aria-label={t('Back')} title={t('Back')}>
           <Icon name="back" size={20} />
         </a>
-        <h1>Settings</h1>
+        <h1>{t('Settings')}</h1>
       </div>
       <SyncCard />
       <section className="card">
-        <h2>Appearance</h2>
-        <div className="segmented" role="radiogroup" aria-label="Theme">
-          {THEMES.map((t) => (
+        <h2>{t('Appearance')}</h2>
+        <div className="segmented" role="radiogroup" aria-label={t('Theme')}>
+          {THEMES.map((option) => (
             <button
-              key={t.value}
+              key={option.value}
               type="button"
               role="radio"
-              aria-checked={theme === t.value}
-              className={theme === t.value ? 'active' : ''}
-              onClick={() => setTheme(t.value)}
+              aria-checked={theme === option.value}
+              className={theme === option.value ? 'active' : ''}
+              onClick={() => setTheme(option.value)}
             >
-              {t.label}
+              {t(option.label)}
             </button>
           ))}
         </div>
@@ -46,7 +47,7 @@ export function SettingsPage() {
       {DEBUG_AVAILABLE && (
         <>
           <section className="card">
-            <h2>Developer</h2>
+            <h2>{t('Developer')}</h2>
             <p>
               <a href={href({ page: 'transit-spike' })}>Transit spike (Google vs NAVITIME)</a>
             </p>
@@ -67,35 +68,35 @@ function InstallCard() {
   const offlineReady = 'serviceWorker' in navigator && navigator.serviceWorker.controller != null
   return (
     <section className="card">
-      <h2>Install the app</h2>
-      {state === 'installed' && <p className="muted small">Tabi is installed on this device.</p>}
+      <h2>{t('Install the app')}</h2>
+      {state === 'installed' && <p className="muted small">{t('Tabi is installed on this device.')}</p>}
       {state === 'ready' && (
         <>
-          <p className="muted small">Opens in its own window, with its icon among your apps, and works without internet.</p>
+          <p className="muted small">{t('Opens in its own window, with its icon among your apps, and works without internet.')}</p>
           <div className="row">
             <button type="button" className="primary" onClick={() => void installApp()}>
-              Install Tabi
+              {t('Install Tabi')}
             </button>
           </div>
         </>
       )}
       {state === 'unavailable' && (
         <>
-          <p className="muted small">Chrome hasn't offered to install the app here. Things to check on the phone:</p>
+          <p className="muted small">{t("Chrome hasn't offered to install the app here. Things to check on the phone:")}</p>
           <ul className="small install-tips">
-            <li>Open the site in the Chrome app itself: not in a link preview inside another app, and not in an incognito tab.</li>
-            <li>Chrome menu (⋮) → <strong>Install app</strong> (or <strong>Add to home screen</strong> → <strong>Install</strong>).</li>
-            <li>If only "Create shortcut" shows up: remove the old Tabi shortcut from the home screen, close the tab, open the site again and wait a few seconds before opening the menu.</li>
+            <li>{t('Open the site in the Chrome app itself: not in a link preview inside another app, and not in an incognito tab.')}</li>
+            <li>{t('Chrome menu (⋮) → Install app (or Add to home screen → Install).')}</li>
+            <li>{t('If only "Create shortcut" shows up: remove the old Tabi shortcut from the home screen, close the tab, open the site again and wait a few seconds before opening the menu.')}</li>
           </ul>
         </>
       )}
       <p className="muted small">
         {offlineReady ? (
           <>
-            <Icon name="check" size={14} /> Saved for offline use on this device.
+            <Icon name="check" size={14} /> {t('Saved for offline use on this device.')}
           </>
         ) : (
-          'Not saved for offline use yet: reload the page once.'
+          t('Not saved for offline use yet: reload the page once.')
         )}
       </p>
     </section>

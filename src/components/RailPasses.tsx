@@ -6,6 +6,7 @@ import { formatMoney } from '../format'
 import { ALL_JR, JR_COMPANIES, type PassReport } from '../planning/railPasses'
 import { CurrencyPicker } from './options/ChoosePanel'
 import { Icon } from './Icon'
+import { t, tn } from '../i18n/t'
 import { InfoTip } from './InfoTip'
 import { Sheet } from './Sheet'
 
@@ -38,14 +39,14 @@ export function RailPassesCard({
     <section className="card rail-passes">
       <div className="money-head">
         <p className="trip-money-kicker">
-          <Icon name="ticket" size={16} /> Rail passes
+          <Icon name="ticket" size={16} /> {t('Rail passes')}
         </p>
         <button type="button" className="link small" onClick={() => setEditing('new')}>
-          <Icon name="plus" size={14} /> Add
+          <Icon name="plus" size={14} /> {t('Add')}
         </button>
       </div>
       {reports.length === 0 && (
-        <p className="muted small">Add a pass (JR Pass, Kansai Area Pass…) with its price: it's compared with the fares of your days' routes.</p>
+        <p className="muted small">{t("Add a pass (JR Pass, Kansai Area Pass…) with its price: it's compared with the fares of your days' routes.")}</p>
       )}
       {reports.map((report) => {
         const { pass } = report
@@ -54,33 +55,30 @@ export function RailPassesCard({
             <div className="rail-pass-head">
               <strong>{pass.name}</strong>
               <Verdict report={report} />
-              <button type="button" className="ghost icon-button" aria-label={`Edit ${pass.name}`} title="Edit" onClick={() => setEditing(pass)}>
+              <button type="button" className="ghost icon-button" aria-label={t('Edit {name}', { name: pass.name })} title={t('Edit')} onClick={() => setEditing(pass)}>
                 <Icon name="edit" size={16} />
               </button>
             </div>
             <p className="muted small">
-              {pass.days} {pass.days === 1 ? 'day' : 'days'} · {pass.validOn.join(', ') || 'no company chosen'}
-              {pass.shinkansen && ' · shinkansen'}
-              {pass.price && ` · ${formatMoney(pass.price)} per person`}
+              {tn(pass.days, '{n} day', '{n} days')} · {pass.validOn.join(', ') || t('no company chosen')}
+              {pass.shinkansen && ` · ${t('shinkansen')}`}
+              {pass.price && ` · ${t('{amount} per person', { amount: formatMoney(pass.price) })}`}
             </p>
             <p className="small">
-              Covers <strong>{formatMoney(report.covered)}</strong> of fares{' '}
-              <span className="muted">
-                ({report.rides} {report.rides === 1 ? 'ride' : 'rides'})
-              </span>{' '}
-              on{' '}
+              {t('Covers')} <strong>{formatMoney(report.covered)}</strong> {t('of fares')}{' '}
+              <span className="muted">({tn(report.rides, '{n} ride', '{n} rides')})</span> {t('on')}{' '}
               <select
                 className="compact small"
-                aria-label="Days it is used"
+                aria-label={t('Days it is used')}
                 value={pass.startDate ?? ''}
                 onChange={(e) => change(pass.id, { startDate: e.target.value || undefined })}
               >
                 <option value="">
-                  {dayRange(report.bestFirstDay, pass.days, sorted.length)} (most covered)
+                  {dayRange(report.bestFirstDay, pass.days, sorted.length)} {t('(most covered)')}
                 </option>
                 {sorted.slice(0, Math.max(1, sorted.length - pass.days + 1)).map((d, i) => (
                   <option key={d.id} value={d.date}>
-                    {dayRange(i + 1, pass.days, sorted.length)} · from {formatDay(d.date)}
+                    {dayRange(i + 1, pass.days, sorted.length)} · {t('from {date}', { date: formatDay(d.date) })}
                   </option>
                 ))}
               </select>
@@ -88,12 +86,12 @@ export function RailPassesCard({
             <div className="rail-pass-use">
               <label className="check">
                 <input type="checkbox" role="switch" className="toggle" checked={!!pass.use} onChange={(e) => change(pass.id, { use: e.target.checked })} />
-                Use this pass
+                {t('Use this pass')}
               </label>
               {pass.use && (
                 <label className="check small">
                   <input type="checkbox" checked={!!pass.booked} onChange={(e) => change(pass.id, { booked: e.target.checked })} />
-                  Booked
+                  {t('Booked')}
                 </label>
               )}
             </div>
@@ -104,25 +102,25 @@ export function RailPassesCard({
         <p className="ic-card small">
           <Icon name="wallet" size={16} />
           <span>
-            Load on your IC card: <strong>≈ {formatMoney({ amount: icCard, currency: 'JPY' })}</strong>{' '}
-            <span className="muted">per person</span>
+            {t('Load on your IC card:')} <strong>≈ {formatMoney({ amount: icCard, currency: 'JPY' })}</strong>{' '}
+            <span className="muted">{t('per person')}</span>
           </span>
-          <InfoTip label="About the IC card" align="end">
+          <InfoTip label={t('About the IC card')} align="end">
             {/* One point per line, the name in bold (User: a run-on text was hard to read). */}
             <span className="tip-lines">
               <span>
-                <strong>What's in this amount:</strong> your days' trains, subways and buses that no pass in use covers.
+                <strong>{t("What's in this amount:")}</strong> {t("your days' trains, subways and buses that no pass in use covers.")}
               </span>
               <span>
-                <strong>Not in it:</strong> the shinkansen, taxis and flights, usually paid apart.
+                <strong>{t('Not in it:')}</strong> {t('the shinkansen, taxis and flights, usually paid apart.')}
               </span>
               <span>
-                <strong>Which card:</strong> any IC card (Suica, ICOCA, PASMO…) works in every big city of Japan, with the same
-                balance.
+                <strong>{t('Which card:')}</strong>{' '}
+                {t('any IC card (Suica, ICOCA, PASMO…) works in every big city of Japan, with the same balance.')}
               </span>
               <span>
-                <strong>Good to know:</strong> one ride can't start in one region and end in another, and some rural lines and
-                buses don't take IC cards.
+                <strong>{t('Good to know:')}</strong>{' '}
+                {t("one ride can't start in one region and end in another, and some rural lines and buses don't take IC cards.")}
               </span>
             </span>
           </InfoTip>
@@ -151,16 +149,16 @@ export function RailPassesCard({
 /** "Days 3–5" (or "Day 3"). */
 function dayRange(first: number, length: number, count: number): string {
   const last = Math.min(count, first + length - 1)
-  return last > first ? `Days ${first}–${last}` : `Day ${first}`
+  return last > first ? t('Days {first}–{last}', { first, last }) : t('Day {n}', { n: first })
 }
 
 function Verdict({ report }: { report: PassReport }) {
-  if (report.saves == null) return <span className="tag">Add its price</span>
+  if (report.saves == null) return <span className="tag">{t('Add its price')}</span>
   const currency = report.covered.currency
   return report.saves >= 0 ? (
-    <span className="tag ok-tag">Saves {formatMoney({ amount: report.saves, currency })}</span>
+    <span className="tag ok-tag">{t('Saves {amount}', { amount: formatMoney({ amount: report.saves, currency }) })}</span>
   ) : (
-    <span className="tag alert-tag">Costs {formatMoney({ amount: -report.saves, currency })} more</span>
+    <span className="tag alert-tag">{t('Costs {amount} more', { amount: formatMoney({ amount: -report.saves, currency }) })}</span>
   )
 }
 
@@ -209,27 +207,27 @@ function PassSheet({
   }
 
   return (
-    <Sheet title={pass ? pass.name : 'New rail pass'} onClose={onClose}>
+    <Sheet title={pass ? pass.name : t('New rail pass')} onClose={onClose}>
       <form className="pass-sheet" onSubmit={submit}>
         <label>
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Kansai Area Pass" autoFocus={!pass} />
+          {t('Name')}
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Type the pass’s name')} autoFocus={!pass} />
         </label>
         <div className="field-row">
           <label>
-            Days
+            {t('Days')}
             <input type="number" min="1" step="1" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
           </label>
           <div>
-            <span className="field-label">Price per person</span>
+            <span className="field-label">{t('Price per person')}</span>
             <div className="add-trip-price">
-              <input type="number" min="0" step="any" inputMode="decimal" aria-label="Price per person" value={price} onChange={(e) => setPrice(e.target.value)} />
+              <input type="number" min="0" step="any" inputMode="decimal" aria-label={t('Price per person')} value={price} onChange={(e) => setPrice(e.target.value)} />
               <CurrencyPicker trip={trip} value={currency} onChange={setCurrency} />
             </div>
           </div>
         </div>
         <div>
-          <span className="field-label">Valid on</span>
+          <span className="field-label">{t('Valid on')}</span>
           <div className="chip-picker">
             {[...JR_CHOICES, ...companies].map((company) => (
               <button
@@ -243,27 +241,29 @@ function PassSheet({
               </button>
             ))}
           </div>
-          <p className="muted small">The companies of your routes are listed after the JR ones. Exceptions (like the Nozomi on the JR Pass) aren't checked: keep them in mind.</p>
+          <p className="muted small">
+            {t("The companies of your routes are listed after the JR ones. Exceptions (like the Nozomi on the JR Pass) aren't checked: keep them in mind.")}
+          </p>
         </div>
         <label className="check">
           <input type="checkbox" checked={shinkansen} onChange={(e) => setShinkansen(e.target.checked)} />
-          Covers the shinkansen
+          {t('Covers the shinkansen')}
         </label>
         <div className="row sheet-actions">
           <button type="submit" className="primary" disabled={!valid}>
-            Save
+            {t('Save')}
           </button>
           <button type="button" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           {pass &&
             (confirmDelete ? (
               <button type="button" className="danger" onClick={() => onDelete(pass.id)}>
-                Delete the pass
+                {t('Delete the pass')}
               </button>
             ) : (
               <button type="button" className="danger-outline" onClick={() => setConfirmDelete(true)}>
-                Delete…
+                {t('Delete…')}
               </button>
             ))}
         </div>

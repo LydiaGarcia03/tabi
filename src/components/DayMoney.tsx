@@ -5,6 +5,7 @@ import type { Expense, ExpenseCategory, Trip } from '../db/model'
 import { formatMoney } from '../format'
 import { currencyChoices } from '../money/currencies'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 const LAST_CATEGORY = 'tabi.spentCategory'
 
@@ -48,9 +49,9 @@ export function DayMoney({
     <section className="card day-money">
       <div className="money-head">
         <h2 className="trip-money-kicker">
-          <Icon name="wallet" size={16} /> Money for the day
+          <Icon name="wallet" size={16} /> {t('Money for the day')}
         </h2>
-        {started ? <span className="muted small">spent / estimated</span> : <strong className="num">≈ {show(estimate.total)}</strong>}
+        {started ? <span className="muted small">{t('spent / estimated')}</span> : <strong className="num">≈ {show(estimate.total)}</strong>}
       </div>
       {categories.length > 0 ? (
         <ul className="day-money-cats">
@@ -81,7 +82,7 @@ export function DayMoney({
           })}
         </ul>
       ) : (
-        !started && <p className="muted small">No prices on this day's places or routes yet.</p>
+        !started && <p className="muted small">{t('No prices on this day\'s places or routes yet.')}</p>
       )}
       {started ? (
         <SpentToday trip={trip} dayId={dayId} expenses={expenses} total={show(spent.total)} />
@@ -89,7 +90,7 @@ export function DayMoney({
         <p className="day-money-info">
           <Icon name="info" size={16} />
           <span>
-            During the trip, log here what you spend each day. Tickets and reservations not included as they're paid before the trip.
+            {t('During the trip, log here what you spend each day. Tickets and reservations not included as they\'re paid before the trip.')}
           </span>
         </p>
       )}
@@ -159,13 +160,13 @@ function SpentToday({ trip, dayId, expenses, total }: { trip: Trip; dayId: strin
             min="0"
             step="any"
             inputMode="decimal"
-            aria-label={`Amount in ${currency}`}
+            aria-label={t('Amount in {code}', { code: currency })}
             placeholder="0"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
           {currencies.length > 1 ? (
-            <button type="button" className="estimate-currency" title="Change the currency" onClick={switchCurrency}>
+            <button type="button" className="estimate-currency" title={t('Change the currency')} onClick={switchCurrency}>
               {currency}
             </button>
           ) : (
@@ -183,14 +184,14 @@ function SpentToday({ trip, dayId, expenses, total }: { trip: Trip; dayId: strin
           >
             <Icon name={CATEGORY_ICON[category]} size={18} />
           </button>
-          <input aria-label="What" placeholder="What for?" value={what} onChange={(e) => setWhat(e.target.value)} />
+          <input aria-label={t('What')} placeholder={t('What for?')} value={what} onChange={(e) => setWhat(e.target.value)} />
         </span>
-        <button type="submit" className="primary icon-button" disabled={!valid} aria-label={editing ? 'Save' : 'Add'}>
+        <button type="submit" className="primary icon-button" disabled={!valid} aria-label={editing ? t('Save') : t('Add')}>
           <Icon name={editing ? 'check' : 'plus'} size={18} />
         </button>
       </form>
       {picking && (
-        <div className="spent-categories" role="group" aria-label="Category">
+        <div className="spent-categories" role="group" aria-label={t('Category')}>
           {CATEGORIES.map((c) => (
             <button key={c} type="button" aria-pressed={c === category} onClick={() => pick(c)}>
               <Icon name={CATEGORY_ICON[c]} size={14} /> {CATEGORY_LABEL[c]}
@@ -200,14 +201,14 @@ function SpentToday({ trip, dayId, expenses, total }: { trip: Trip; dayId: strin
       )}
       {editing && (
         <button type="button" className="link-quiet" onClick={reset}>
-          <Icon name="close" size={14} /> Cancel the change
+          <Icon name="close" size={14} /> {t('Cancel the change')}
         </button>
       )}
       {expenses.length > 0 && (
         <ul className="money-items spent-list">
           <li>
             <button type="button" className="link-quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
-              <Icon name={open ? 'down' : 'forward'} size={14} /> {expenses.length} {expenses.length === 1 ? 'entry' : 'entries'} today
+              <Icon name={open ? 'down' : 'forward'} size={14} /> {expenses.length} {expenses.length === 1 ? 'entry' : 'entries'} {t('today')}
             </button>
             <span className="num muted small">{total}</span>
           </li>

@@ -14,6 +14,7 @@ import { DayMap } from '../DayMap'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { Icon } from '../Icon'
 import { RouteTimeline } from '../RouteTimeline'
+import { t } from '../../i18n/t'
 
 // MapLibre is big: loaded only when the offline map is used (and precached for offline).
 const OfflineMapPanel = lazy(() => import('../OfflineMap').then((m) => ({ default: m.OfflineMapPanel })))
@@ -82,16 +83,16 @@ export function WayMap({
   const unavailable = (
     <p className="muted small way-map-missing">
       {online
-        ? 'The map needs the Google key here, or the offline map.'
-        : "No map without internet: download the offline map (on this page or a day's page) while you have internet."}
+        ? t('The map needs the Google key here, or the offline map.')
+        : t('No map without internet: download the offline map (on this page or a day\'s page) while you have internet.')}
     </p>
   )
 
   return (
     <div className="way-map">
       {area ? (
-        <ErrorBoundary fallback={<p className="error">The offline map failed to load. Reload the page to try again.</p>}>
-          <Suspense fallback={<p className="muted small">Loading the offline map…</p>}>
+        <ErrorBoundary fallback={<p className="error">{t('The offline map failed to load. Reload the page to try again.')}</p>}>
+          <Suspense fallback={<p className="muted small">{t('Loading the offline map…')}</p>}>
             <OfflineMapPanel tripId={tripId} onTap={noop} compact {...mapProps} />
           </Suspense>
         </ErrorBoundary>
@@ -109,10 +110,10 @@ export function WayMap({
           <p className="way-to">
             <Icon name={to.baseStop ? 'home' : 'pin'} size={18} />
             <span>
-              <strong>{to.baseStop ? `Back to base · ${to.name}` : to.name}</strong>
+              <strong>{to.baseStop ? `${t('Back to base')} · ${to.name}` : to.name}</strong>
               {(distance != null || to.plannedTime) && (
                 <span className="muted small">
-                  {[distance != null && `${formatDistance(distance)} from you`, to.plannedTime && `arrive at ${to.plannedTime}`].filter(Boolean).join(' · ')}
+                  {[distance != null && t('{distance} from you', { distance: formatDistance(distance) }), to.plannedTime && t('arrive at {time}', { time: to.plannedTime })].filter(Boolean).join(' · ')}
                 </span>
               )}
             </span>
@@ -125,7 +126,7 @@ export function WayMap({
             />
           ) : (
             <p className="muted small">
-              {from ? "The way there isn't planned yet: follow the dashed line, straight from you." : 'First place of the day: follow the dashed line, straight from you.'}
+              {from ? t('The way there isn\'t planned yet: follow the dashed line, straight from you.') : t('First place of the day: follow the dashed line, straight from you.')}
             </p>
           )}
         </div>

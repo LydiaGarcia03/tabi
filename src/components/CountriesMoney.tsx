@@ -19,6 +19,7 @@ import { tripCurrencies } from '../money/currencies'
 import { hasPublishedRate } from '../money/rates'
 import { useOnline } from '../useOnline'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 /**
  * Trip settings → "Countries & money" (User's choice D from a mock, 2026-10-28): in my country / abroad, "my
@@ -40,9 +41,9 @@ export function CountriesMoney({ trip }: { trip: Trip }) {
   }
 
   return (
-    <section className="countries-money" aria-label="Countries and money">
-      <h3>Countries &amp; money</h3>
-      <div className="segmented" role="radiogroup" aria-label="Where">
+    <section className="countries-money" aria-label={t('Countries and money')}>
+      <h3>{t('Countries & money')}</h3>
+      <div className="segmented" role="radiogroup" aria-label={t('Where')}>
         {[false, true].map((value) => (
           <button
             key={String(value)}
@@ -55,13 +56,13 @@ export function CountriesMoney({ trip }: { trip: Trip }) {
               void run(() => (value ? goAbroad(trip.id) : stayAtHome(trip.id)))
             }}
           >
-            {value ? 'Abroad' : 'In my country'}
+            {value ? t('Abroad') : t('In my country')}
           </button>
         ))}
       </div>
 
       <label>
-        My money
+        {t('My money')}
         <select value={trip.displayCurrency} onChange={(e) => void run(() => setDisplayCurrency(trip.id, e.target.value))}>
           {CURRENCIES.map((c) => (
             <option key={c} value={c}>
@@ -72,13 +73,13 @@ export function CountriesMoney({ trip }: { trip: Trip }) {
       </label>
 
       <div>
-        <p className="field-label">Where</p>
+        <p className="field-label">{t('Where')}</p>
         <CountryPicker
           selected={trip.countries ?? []}
           onAdd={(code) => void run(() => addCountry(trip.id, code, abroad))}
           onRemove={(code) => void run(() => removeCountry(trip.id, code))}
         />
-        <p className="muted small">Place searches find these countries first.</p>
+        <p className="muted small">{t('Place searches find these countries first.')}</p>
       </div>
 
       {abroad ? (
@@ -86,16 +87,16 @@ export function CountriesMoney({ trip }: { trip: Trip }) {
           {currencies.map((c) => (
             <CurrencyCard key={c.code} trip={trip} currency={c} main={c.code === trip.baseCurrency} several={currencies.length > 1} />
           ))}
-          {currencies.length === 0 && <p className="muted small">Add the countries you're going to: their currencies come with them.</p>}
+          {currencies.length === 0 && <p className="muted small">{t('Add the countries you\'re going to: their currencies come with them.')}</p>}
           <AddCurrency trip={trip} open={addingCurrency} setOpen={setAddingCurrency} onAdd={(code) => void run(() => addCurrencies(trip.id, [code]))} />
         </>
       ) : (
         <>
           <p className="countries-money-ok">
-            <Icon name="check" size={16} /> Everything in {trip.displayCurrency}: no conversion.
+            <Icon name="check" size={16} /> {t('Everything in {currency}: no conversion.', { currency: trip.displayCurrency })}
           </p>
           <p className="muted small">
-            Paying something in another currency?{' '}
+            {t('Paying something in another currency?')}{' '}
             <button
               type="button"
               className="link"
@@ -104,12 +105,12 @@ export function CountriesMoney({ trip }: { trip: Trip }) {
                 setAddingCurrency(true)
               }}
             >
-              Add a currency
+              {t('Add a currency')}
             </button>
           </p>
         </>
       )}
-      {busy && <p className="muted small">Saving…</p>}
+      {busy && <p className="muted small">{t('Saving…')}</p>}
     </section>
   )
 }
@@ -144,16 +145,16 @@ function CurrencyCard({ trip, currency, main, several }: { trip: Trip; currency:
         <span className="muted small">{currencyName(currency.code)}</span>
         <span className="currency-card-tools">
           {main ? (
-            <span className="currency-main" title="New prices start in this currency">
-              <Icon name="star" size={13} filled /> Main
+            <span className="currency-main" title={t('New prices start in this currency')}>
+              <Icon name="star" size={13} filled /> {t('Main')}
             </span>
           ) : (
             <button type="button" className="link small" onClick={() => void setMainCurrency(trip.id, currency.code)}>
-              Make main
+              {t('Make main')}
             </button>
           )}
           {several && (
-            <button type="button" className="ghost icon-button" aria-label={`Remove ${currency.code}`} onClick={() => void removeCurrency(trip.id, currency.code)}>
+            <button type="button" className="ghost icon-button" aria-label={t('Remove {name}', { name: currency.code })} onClick={() => void removeCurrency(trip.id, currency.code)}>
               <Icon name="close" size={15} />
             </button>
           )}
@@ -165,7 +166,7 @@ function CurrencyCard({ trip, currency, main, several }: { trip: Trip; currency:
           // A rate fetched or saved elsewhere replaces what the field shows.
           key={`${currency.rate}|${currency.rateDate ?? ''}`}
           inputMode="decimal"
-          placeholder="Rate"
+          placeholder={t('Rate')}
           defaultValue={currency.rate > 0 ? String(currency.rate) : ''}
           onChange={(e) => setTyping(e.target.value)}
           onBlur={(e) => commit(e.target.value)}
@@ -174,20 +175,20 @@ function CurrencyCard({ trip, currency, main, several }: { trip: Trip; currency:
         {display}
       </label>
       <p className="muted small currency-source">
-        {currency.rateDate ? `ECB rate of ${formatDay(currency.rateDate)}` : currency.rate > 0 ? 'Typed by you' : 'No rate yet'}
+        {currency.rateDate ? t('ECB rate of {date}', { date: formatDay(currency.rateDate) }) : currency.rate > 0 ? t('Typed by you') : t('No rate yet')}
         {published ? (
           online && (
             <>
               {' · '}
               <button type="button" className="link small" disabled={fetching} onClick={() => void fetchToday()}>
-                {fetching ? 'Getting it…' : currency.rateDate ? 'Update' : "Use today's rate"}
+                {fetching ? t('Getting it…') : currency.rateDate ? t('Update') : t("Use today's rate")}
               </button>
             </>
           )
         ) : (
-          <> · the European Central Bank doesn't publish it: type it</>
+          <> {t('· the European Central Bank doesn\'t publish it: type it')}</>
         )}
-        {failed && <span className="error"> · couldn't get it now</span>}
+        {failed && <span className="error"> {t('· couldn\'t get it now')}</span>}
       </p>
       {preview > 0 && <p className="currency-check small">{rateCheck(currency.code, display, preview)}</p>}
     </div>
@@ -207,13 +208,13 @@ function AddCurrency({ trip, open, setOpen, onAdd }: { trip: Trip; open: boolean
   if (!open) {
     return (
       <button type="button" className="link small countries-money-add" onClick={() => setOpen(true)}>
-        <Icon name="plus" size={14} /> Add a currency
+        <Icon name="plus" size={14} /> {t('Add a currency')}
       </button>
     )
   }
   return (
     <label>
-      Add a currency
+      {t('Add a currency')}
       <select
         autoFocus
         value=""
@@ -223,7 +224,7 @@ function AddCurrency({ trip, open, setOpen, onAdd }: { trip: Trip; open: boolean
         }}
         onBlur={() => setOpen(false)}
       >
-        <option value="">Choose…</option>
+        <option value="">{t('Choose…')}</option>
         {CURRENCIES.filter((c) => !used.has(c)).map((c) => (
           <option key={c} value={c}>
             {c} · {currencyName(c)}
@@ -237,30 +238,36 @@ function AddCurrency({ trip, open, setOpen, onAdd }: { trip: Trip; open: boolean
 /** The trip's countries as chips, with "+ Country" opening a search by name. */
 export function CountryPicker({ selected, onAdd, onRemove }: { selected: string[]; onAdd: (code: string) => void; onRemove: (code: string) => void }) {
   const [query, setQuery] = useState<string | null>(null)
-  const text = query?.trim().toLowerCase() ?? ''
+  // The result ↑ ↓ move to (Enter adds it); back to the first one whenever the text changes.
+  const [active, setActive] = useState(0)
+  // Accents ignored ("japao" finds Japão).
+  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const text = fold(query?.trim() ?? '')
   const matches = text
-    ? COUNTRIES.filter((c) => !selected.includes(c.code) && c.name.toLowerCase().includes(text))
-        .sort((a, b) => Number(b.name.toLowerCase().startsWith(text)) - Number(a.name.toLowerCase().startsWith(text)))
+    ? COUNTRIES.filter((c) => !selected.includes(c.code) && fold(c.name).includes(text))
+        .sort((a, b) => Number(fold(b.name).startsWith(text)) - Number(fold(a.name).startsWith(text)))
         .slice(0, 6)
     : []
   const add = (code: string) => {
     onAdd(code)
     setQuery(null)
+    setActive(0)
   }
+  const current = Math.min(active, Math.max(0, matches.length - 1))
   return (
     <div className="country-picker">
       <div className="chip-row">
         {selected.map((code) => (
           <span key={code} className="country-chip">
             {countryName(code)}
-            <button type="button" aria-label={`Remove ${countryName(code)}`} onClick={() => onRemove(code)}>
+            <button type="button" aria-label={t('Remove {name}', { name: countryName(code) })} onClick={() => onRemove(code)}>
               <Icon name="close" size={13} />
             </button>
           </span>
         ))}
         {query == null && (
           <button type="button" className="country-chip add" onClick={() => setQuery('')}>
-            <Icon name="plus" size={13} /> Country
+            <Icon name="plus" size={13} /> {t('Country')}
           </button>
         )}
       </div>
@@ -269,21 +276,43 @@ export function CountryPicker({ selected, onAdd, onRemove }: { selected: string[
           <input
             autoFocus
             value={query}
-            placeholder="Country name (e.g. Japan)"
-            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Country name (e.g. Japan)')}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setActive(0)
+            }}
+            role="combobox"
+            aria-expanded={matches.length > 0}
+            aria-controls="country-results"
+            aria-activedescendant={matches[current] ? `country-${matches[current].code}` : undefined}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setQuery(null)
+              if (e.key === 'Escape') {
+                // Only the search closes, not a sheet around it.
+                e.preventDefault()
+                e.stopPropagation()
+                setQuery(null)
+              }
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault()
+                if (matches.length) setActive((current + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length)
+              }
               if (e.key === 'Enter') {
                 e.preventDefault()
-                if (matches[0]) add(matches[0].code)
+                if (matches[current]) add(matches[current].code)
               }
             }}
           />
           {matches.length > 0 && (
-            <ul className="country-results">
-              {matches.map((c) => (
-                <li key={c.code}>
-                  <button type="button" onClick={() => add(c.code)}>
+            <ul className="country-results" id="country-results" role="listbox">
+              {matches.map((c, i) => (
+                <li key={c.code} id={`country-${c.code}`} role="option" aria-selected={i === current}>
+                  <button
+                    type="button"
+                    className={i === current ? 'active' : undefined}
+                    tabIndex={-1}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => add(c.code)}
+                  >
                     {c.name}
                   </button>
                 </li>
@@ -291,7 +320,7 @@ export function CountryPicker({ selected, onAdd, onRemove }: { selected: string[
             </ul>
           )}
           <button type="button" className="link small" onClick={() => setQuery(null)}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       )}

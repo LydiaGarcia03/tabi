@@ -1,4 +1,6 @@
 import type { IconName } from './iconPaths'
+import { t, tn } from './i18n/t'
+import { MONEY_DISPLAY, MONEY_LOCALE } from './i18n/language'
 import type { Money, RouteSegment, SegmentMode } from './routing/types'
 
 const tokyoTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' })
@@ -14,11 +16,11 @@ export function rideFacts(segment: RouteSegment): string[] {
   const stops = stopsMade(segment)
   return [
     segment.service,
-    segment.headsign && `for ${segment.headsign}`,
-    stops && `${stops.length + 1} stop${stops.length === 0 ? '' : 's'}`,
-    segment.carHint && `Ride: ${segment.carHint}`,
-    segment.fromPlatform && `Platform ${segment.fromPlatform}`,
-    segment.toPlatform && `arrives on platform ${segment.toPlatform}`,
+    segment.headsign && t('for {headsign}', { headsign: segment.headsign }),
+    stops && tn(stops.length + 1, '{n} stop', '{n} stops'),
+    segment.carHint && t('Ride: {cars}', { cars: segment.carHint }),
+    segment.fromPlatform && t('Platform {n}', { n: segment.fromPlatform }),
+    segment.toPlatform && t('arrives on platform {n}', { n: segment.toPlatform }),
   ].filter((fact): fact is string => !!fact)
 }
 
@@ -62,10 +64,29 @@ export function metric(text: string): string {
 export function formatMoney(money: Money | undefined): string {
   if (!money) return '—'
   try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency: money.currency }).format(money.amount)
+    return new Intl.NumberFormat(MONEY_LOCALE, { style: 'currency', currency: money.currency, currencyDisplay: MONEY_DISPLAY }).format(
+      money.amount,
+    )
   } catch {
     // Not a currency code (a route saved with an empty one): the number alone, never a crash.
-    return new Intl.NumberFormat('en').format(money.amount)
+    return new Intl.NumberFormat(MONEY_LOCALE).format(money.amount)
+  }
+}
+
+/** Short, for a difference beside an amount (User, 2026-12-16): "R$30", "R$1.2K" ("R$ 1,2 mil"): no cents. */
+export function formatMoneyShort(money: Money): string {
+  const big = Math.abs(money.amount) >= 1000
+  try {
+    return new Intl.NumberFormat(MONEY_LOCALE, {
+      style: 'currency',
+      currency: money.currency,
+      currencyDisplay: MONEY_DISPLAY,
+      notation: big ? 'compact' : 'standard',
+      maximumFractionDigits: big ? 1 : 0,
+      minimumFractionDigits: 0,
+    }).format(money.amount)
+  } catch {
+    return formatMoney(money)
   }
 }
 
@@ -93,16 +114,16 @@ export const MODE_ICON: Record<SegmentMode, IconName> = {
 
 /** Plain text (dropdowns, shared text and KML can't show icons). */
 export const MODE_LABEL: Record<SegmentMode, string> = {
-  walk: 'Walk',
-  bus: 'Bus',
-  train: 'Train',
-  shinkansen: 'Shinkansen',
-  subway: 'Subway',
-  taxi: 'Taxi',
-  car: 'Car',
-  ferry: 'Ferry',
-  flight: 'Flight',
-  other: 'Other',
+  walk: t('Walk'),
+  bus: t('Bus'),
+  train: t('Train'),
+  shinkansen: t('Shinkansen'),
+  subway: t('Subway'),
+  taxi: t('Taxi'),
+  car: t('Car'),
+  ferry: t('Ferry'),
+  flight: t('Flight'),
+  other: t('Other'),
 }
 
 export const MODE_COLOR: Record<SegmentMode, string> = {

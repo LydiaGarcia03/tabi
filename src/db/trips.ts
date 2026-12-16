@@ -1,7 +1,7 @@
 // All writes to trip data go through these functions, so days and their
 // ordered place lists always stay consistent.
 
-import { dateRange } from '../dates'
+import { addDays, dateRange, daysBetween } from '../dates'
 import { foreignCurrencies } from '../money/currencies'
 import { deleteTripMap } from '../offlineMap/download'
 import { addCurrencies } from './currencies'
@@ -12,15 +12,26 @@ import type { Day, Place, Trip } from './model'
 const now = () => new Date().toISOString()
 const newId = () => crypto.randomUUID()
 
-export async function createTrip(input: { name: string; startDate: string; endDate: string; travelers?: number; countries?: string[] }): Promise<string> {
-  // "My money" as on the last trip made (BRL at first); the countries' currencies come with today's rates.
+export async function createTrip(input: {
+  name: string
+  startDate: string
+  endDate: string
+  /** Only the month is known (see `Trip.monthOnly`). */
+  monthOnly?: boolean
+  travelers?: number
+  countries?: string[]
+  /** "My money"; default: as on the last trip made (BRL at first). */
+  displayCurrency?: string
+}): Promise<string> {
+  // The countries' currencies come with today's rates.
   const last = (await db.trips.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1)
-  const display = last?.displayCurrency ?? 'BRL'
+  const display = input.displayCurrency ?? last?.displayCurrency ?? 'BRL'
   const trip: Trip = {
     id: newId(),
     name: input.name,
     startDate: input.startDate,
     endDate: input.endDate,
+    monthOnly: input.monthOnly || undefined,
     travelers: input.travelers,
     baseCurrency: display,
     displayCurrency: display,
@@ -47,6 +58,28 @@ export async function updateTrip(id: string, changes: Partial<Omit<Trip, 'id' | 
       const trip = await db.trips.get(id)
       if (trip) await syncDays(trip)
     }
+  })
+}
+
+/**
+ * New dates for the trip (its Settings). A trip that had only its month (`monthOnly`) — or gets only a month — moves
+ * as a whole: its days and cities shift by the same number of days, so "Day 3" keeps its places and city.
+ * Otherwise as `updateTrip`: new days are added, days outside the dates removed only if empty.
+ */
+export async function setTripDates(id: string, when: { startDate: string; endDate: string; monthOnly: boolean }): Promise<void> {
+  const trip = await db.trips.get(id)
+  if (!trip) return
+  const shift = trip.monthOnly || when.monthOnly ? daysBetween(trip.startDate, when.startDate) : 0
+  await db.transaction('rw', [db.trips, db.days, db.expenses, db.stays], async () => {
+    if (shift) {
+      const days = await db.days.where('tripId').equals(id).toArray()
+      await db.days.bulkPut(days.map((d) => ({ ...d, date: addDays(d.date, shift) })))
+      const stays = await db.stays.where('tripId').equals(id).toArray()
+      await db.stays.bulkPut(stays.map((s) => ({ ...s, startDate: addDays(s.startDate, shift), endDate: addDays(s.endDate, shift) })))
+    }
+    await db.trips.update(id, { startDate: when.startDate, endDate: when.endDate, monthOnly: when.monthOnly || undefined, updatedAt: now() })
+    const updated = await db.trips.get(id)
+    if (updated) await syncDays(updated)
   })
 }
 

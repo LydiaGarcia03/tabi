@@ -7,6 +7,7 @@ import { useFromOption } from '../../places/useFromOption'
 import { OptionDetails } from '../OptionDetails'
 import { BlobImage } from '../Photos'
 import { Sheet } from '../Sheet'
+import { t } from '../../i18n/t'
 
 /**
  * A place's option details (photos, facts, notes), read-only, without leaving the Logbook (User's choices from a
@@ -32,7 +33,7 @@ export function PlaceThumb({ place }: { place: Place }) {
       <button
         type="button"
         className="logbook-thumb"
-        aria-label={`Details and photos of ${place.name}`}
+        aria-label={t('Details and photos of {name}', { name: place.name })}
         onClick={(e) => {
           // React passes taps inside the sheet (on <body>) up to here too: leave those alone (links in it).
           if (!e.currentTarget.contains(e.target as Node)) return

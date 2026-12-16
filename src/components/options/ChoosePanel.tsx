@@ -10,24 +10,25 @@ import { formatMoney } from '../../format'
 import { type Scored } from '../../planning/compare'
 import { href } from '../../router'
 import { currencyChoices } from '../../money/currencies'
+import { t, tn } from '../../i18n/t'
 
 /**
  * Un-ticking an option in the itinerary (User's choice 5A from a mock, 2026-10-27): it leaves the itinerary once
  * confirmed. A booked one warns that the real booking may need cancelling.
  */
 export function TakeOutPanel({ option, booked, onDone }: { option: TripOption; booked: boolean; onDone: () => void }) {
-  const leaves = option.expenseId ? 'the budget and the checklist' : 'its day (with the way there) and the checklist'
+  const leaves = option.expenseId ? t('the budget and the checklist') : t('its day (with the way there) and the checklist')
   return (
     <div className="choose-panel add-to-day">
-      <PanelHead title="Take it out of the itinerary?" onClose={onDone} />
-      {booked && <span className="small warning">It's marked as booked: remember to cancel the real booking if you need to.</span>}
-      <span className="small muted">It leaves {leaves}; the option stays here, not chosen.</span>
+      <PanelHead title={t('Take it out of the itinerary?')} onClose={onDone} />
+      {booked && <span className="small warning">{t('It\'s marked as booked: remember to cancel the real booking if you need to.')}</span>}
+      <span className="small muted">{t('It leaves {what}; the option stays here, not chosen.', { what: leaves })}</span>
       <div className="row">
         <button type="button" className="primary" onClick={() => removeOptionFromItinerary(option).then(onDone)}>
-          Take it out
+          {t('Take it out')}
         </button>
         <button type="button" onClick={onDone}>
-          Keep it
+          {t('Keep it')}
         </button>
       </div>
     </div>
@@ -39,7 +40,7 @@ export function PanelHead({ title, onClose }: { title: string; onClose: () => vo
   return (
     <div className="add-to-day-head">
       <strong>{title}</strong>
-      <button type="button" className="ghost icon-button" aria-label="Cancel" title="Cancel" onClick={onClose}>
+      <button type="button" className="ghost icon-button" aria-label={t('Cancel')} title={t('Cancel')} onClick={onClose}>
         <Icon name="close" size={18} />
       </button>
     </div>
@@ -57,7 +58,7 @@ function typedAmount(text: string): number | null {
 
 export function CurrencyPicker({ trip, value, onChange }: { trip: Trip; value: string; onChange: (currency: string) => void }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Currency">
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={t('Currency')}>
       {currencyChoices(trip, value).map((c) => (
         <option key={c}>{c}</option>
       ))}
@@ -101,26 +102,26 @@ export function AddHotelPanel({ item, trip, stays, onDone }: { item: Scored; tri
 
   return (
     <div className="choose-panel add-to-day add-to-trip">
-      <PanelHead title="Add to the itinerary" onClose={onDone} />
+      <PanelHead title={t('Add to the itinerary')} onClose={onDone} />
       <div className="add-stay-dates">
         <label className="date-chip">
-          <small>Check-in</small>
+          <small>{t('Check-in')}</small>
           <input type="date" value={checkIn} max={checkOut || undefined} onChange={(e) => setCheckIn(e.target.value)} />
         </label>
         <span className="add-stay-nights">
-          <strong>{nights > 0 ? nights : '–'}</strong> {nights === 1 ? 'night' : 'nights'}
+          <strong>{nights > 0 ? nights : '–'}</strong> {nights === 1 ? t('night') : t('nights')}
         </span>
         <label className="date-chip">
-          <small>Check-out</small>
+          <small>{t('Check-out')}</small>
           <input type="date" value={checkOut} min={checkIn || undefined} onChange={(e) => setCheckOut(e.target.value)} />
         </label>
       </div>
       <div className="add-trip-price-field">
-        <small>Price</small>
+        <small>{t('Price')}</small>
         <div className="add-trip-price">
-          <input type="number" min="0" step="any" inputMode="decimal" aria-label="Price" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <input type="number" min="0" step="any" inputMode="decimal" aria-label={t('Price')} value={price} onChange={(e) => setPrice(e.target.value)} />
           <CurrencyPicker trip={trip} value={currency} onChange={setCurrency} />
-          <div className="segmented" role="radiogroup" aria-label="Price is">
+          <div className="segmented" role="radiogroup" aria-label={t('Price is')}>
             {(
               [
                 ['night', '/night'],
@@ -137,13 +138,13 @@ export function AddHotelPanel({ item, trip, stays, onDone }: { item: Scored; tri
       <div className="add-trip-footer">
         <span className="muted small">
           {checkIn && checkOut && nights <= 0
-            ? 'Check-out must be after check-in.'
+            ? t('Check-out must be after check-in.')
             : mode === 'night' && valid
-              ? `${formatMoney({ amount: total, currency })} for ${nights} ${nights === 1 ? 'night' : 'nights'}`
+              ? t('{amount} for {nights}', { amount: formatMoney({ amount: total, currency }), nights: tn(nights, '{n} night', '{n} nights') })
               : ''}
         </span>
         <button type="button" className="primary" disabled={!valid} onClick={add}>
-          Add
+          {t('Add')}
         </button>
       </div>
     </div>
@@ -175,22 +176,22 @@ export function AddJourneyPanel({ option, trip, onDone }: { option: TripOption; 
 
   return (
     <div className="choose-panel add-to-day add-to-trip">
-      <PanelHead title="Add to the itinerary" onClose={onDone} />
+      <PanelHead title={t('Add to the itinerary')} onClose={onDone} />
       <label className="date-chip">
-        <small>{journey.legs?.length ? 'Date of the first departure' : 'Date'}</small>
+        <small>{journey.legs?.length ? t('Date of the first departure') : t('Date')}</small>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
       <div className="add-trip-price-field">
-        <small>Total price</small>
+        <small>{t('Total price')}</small>
         <div className="add-trip-price">
-          <input type="number" min="0" step="any" inputMode="decimal" aria-label="Price for everyone" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <input type="number" min="0" step="any" inputMode="decimal" aria-label={t('Price for everyone')} value={price} onChange={(e) => setPrice(e.target.value)} />
           <CurrencyPicker trip={trip} value={currency} onChange={setCurrency} />
         </div>
       </div>
       <div className="add-trip-footer">
         <span className="muted small">{tickets ? `${travelers} tickets × ${formatMoney(option.price!)}` : travelers > 1 ? `For ${travelers} people` : ''}</span>
         <button type="button" className="primary" disabled={value == null} onClick={add}>
-          Add
+          {t('Add')}
         </button>
       </div>
     </div>
@@ -211,13 +212,13 @@ export function ChoosePanel({ item, trip, stays, days, onDone }: { item: Scored;
   return (
     <div className="choose-panel add-to-day">
       <div className="add-to-day-head">
-        <strong>Add to day</strong>
-        <button type="button" className="ghost icon-button" aria-label="Cancel" title="Cancel" onClick={onDone}>
+        <strong>{t('Add to day')}</strong>
+        <button type="button" className="ghost icon-button" aria-label={t('Cancel')} title={t('Cancel')} onClick={onDone}>
           <Icon name="close" size={18} />
         </button>
       </div>
       {option.lat == null ? (
-        <span className="small">Locate it first (Edit → Location) to add it to a day.</span>
+        <span className="small">{t('Locate it first (Edit → Location) to add it to a day.')}</span>
       ) : (
         <div className="row">
           <DaySelect days={days} stays={stays} city={option.city} value={dayId} onChange={setDayId} />
@@ -234,7 +235,7 @@ export function ChoosePanel({ item, trip, stays, days, onDone }: { item: Scored;
               }
             }}
           >
-            Add
+            {t('Add')}
           </button>
         </div>
       )}
@@ -243,7 +244,7 @@ export function ChoosePanel({ item, trip, stays, days, onDone }: { item: Scored;
       {option.lat != null && dayId && (
         <div className="add-to-day-links">
           <a className="muted" href={href({ page: 'day', tripId: trip.id, dayId })}>
-            Open that day
+            {t('Open that day')}
           </a>
         </div>
       )}

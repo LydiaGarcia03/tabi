@@ -2,6 +2,7 @@
 // converted for display, each currency with its rate to "my money"
 // (displayCurrency; see money/currencies.ts).
 
+import { t } from './i18n/t'
 import { today } from './dates'
 import { dayRoute } from './db/baseStops'
 import { legKey } from './db/legs'
@@ -36,12 +37,12 @@ export const CATEGORY_ICON: Record<ExpenseCategory, IconName> = {
 
 /** Plain text (dropdowns can't show icons; elsewhere it goes after CATEGORY_ICON). */
 export const CATEGORY_LABEL: Record<ExpenseCategory, string> = {
-  activities: 'Activities',
-  transport: 'Transport',
-  lodging: 'Lodging',
-  food: 'Food',
-  shopping: 'Shopping',
-  other: 'Other',
+  activities: t('Activities'),
+  transport: t('Transport'),
+  lodging: t('Lodging'),
+  food: t('Food'),
+  shopping: t('Shopping'),
+  other: t('Other'),
 }
 
 export function emptyBudget(): Budget {
@@ -99,8 +100,8 @@ export function describePriced(priced: Priced, travelers: number): string {
   const { price, forGroup, people } = priced
   if (!price) return ''
   const going = peopleGoing(people, travelers)
-  if (forGroup) return `${formatMoney(price)} for the group`
-  if (going === 1) return travelers > 1 ? `${formatMoney(price)} · 1 person` : formatMoney(price)
+  if (forGroup) return t('{amount} for the group', { amount: formatMoney(price) })
+  if (going === 1) return travelers > 1 ? `${formatMoney(price)} · ${t('1 person')}` : formatMoney(price)
   return `${formatMoney(price)} × ${going} = ${formatMoney(pricedTotal(priced, travelers)!)}`
 }
 
@@ -149,6 +150,11 @@ export interface MoneyItem {
   booking?: 'flight' | 'transport' | 'hotel' | 'ticket'
   /** A trip-wide cost (hotel, journey): the expense to edit. */
   expenseId?: string
+  /**
+   * Itinerary items: where what it really cost is kept (`Trip.itinerarySpent`). A day's fares of one kind share it
+   * across currencies (User's choice 2A, 2026-12-16: one real cost per day and kind of transport).
+   */
+  spentKey?: string
 }
 
 export interface TripMoney {
@@ -159,6 +165,9 @@ export interface TripMoney {
   /** Money really spent, logged on the days (day expenses). */
   spent: MoneyItem[]
 }
+
+/** Where the real cost of a day's fares of one kind is kept (`Trip.itinerarySpent`). */
+export const faresKey = (dayId: string, mode: SegmentMode) => `fares-${dayId}-${mode}`
 
 /**
  * One day's items: its places (those needing a ticket or reservation apart) and the fares of the legs along
@@ -183,7 +192,7 @@ export function dayMoney(
       const category = PLACE_KIND_CATEGORY[stop.kind ?? 'place']
       const item: MoneyItem = { id: stop.id, name: stop.name, day: number, date: day.date, category, amount: placeCost(stop, travelers), icon: CATEGORY_ICON[category] }
       if (stop.bookAhead) bookAhead.push({ ...item, booked: !!stop.booked, booking: 'ticket' })
-      else if (item.amount?.amount) itinerary.push(item)
+      else if (item.amount?.amount) itinerary.push({ ...item, spentKey: stop.id })
     }
     const next = route[i + 1]
     if (!next) return
@@ -192,9 +201,9 @@ export function dayMoney(
       const cost = segmentCost(s, travelers)
       if (!cost?.amount) return
       if (s.mode === 'flight') {
-        const name = s.fromName && s.toName ? `${s.fromName} → ${s.toName}` : 'Flight'
+        const name = s.fromName && s.toName ? `${s.fromName} → ${s.toName}` : t('Flight')
         const detail = travelers > 1 && s.fare ? `${formatMoney(s.fare)} × ${travelers}` : undefined
-        itinerary.push({ id: `fare-${s.id}`, name, day: number, date: day.date, category: 'transport', amount: cost, icon: 'plane', mode: 'flight', uses: 1, detail })
+        itinerary.push({ id: `fare-${s.id}`, name, day: number, date: day.date, category: 'transport', amount: cost, icon: 'plane', mode: 'flight', uses: 1, detail, spentKey: `fare-${s.id}` })
         return
       }
       const key = `${s.mode}|${cost.currency}`
@@ -206,7 +215,7 @@ export function dayMoney(
     })
   })
   for (const [key, { mode, amount, uses }] of fares) {
-    itinerary.push({ id: `fares-${day.id}-${key}`, name: 'Fares', day: number, date: day.date, category: 'transport', amount, icon: 'train', mode, uses })
+    itinerary.push({ id: `fares-${day.id}-${key}`, name: t('Fares'), day: number, date: day.date, category: 'transport', amount, icon: 'train', mode, uses, spentKey: faresKey(day.id, mode) })
   }
   return { bookAhead, itinerary }
 }
@@ -248,7 +257,9 @@ export function tripMoney(days: Day[], places: Place[], legs: Leg[], expenses: E
       })
     } else {
       money.itinerary.push(
-        e.journey ? { ...item, name: journeyTitle(e.journey), icon: JOURNEY_ICON[e.journey.mode], mode: e.journey.mode, uses: 1 } : item,
+        e.journey
+          ? { ...item, name: journeyTitle(e.journey), icon: JOURNEY_ICON[e.journey.mode], mode: e.journey.mode, uses: 1, spentKey: e.id }
+          : { ...item, spentKey: e.id },
       )
     }
   }
@@ -292,12 +303,40 @@ export interface CategoryMoney {
   /** From the itinerary (places, fares, trip-wide costs needing no booking). */
   items: MoneyItem[]
   additional: Estimate[]
+  /** The itinerary as counted: its items not marked yet by their estimate, the others by what they really cost. */
   itinerary: number
+  /** The itinerary items not marked yet (still guesses, striped on the bar), and what the marked ones really cost. */
+  itineraryPending: number
+  itinerarySpent: number
+  /** The additional estimates not marked yet (no real cost typed): still guesses, striped on the bar. */
   extra: number
+  /**
+   * Itinerary + additional estimates, each one that has its real cost counted by that cost instead of its guess
+   * (User, 2026-12-16): itinerary + extra + estimatesSpent.
+   */
   estimate: number
+  /** Logged on the days (day expenses). */
   spentItems: MoneyItem[]
+  /** Day expenses + what the itinerary items and the additional estimates really cost. */
   spent: number
+  /** What the additional estimates marked spent cost, and how many of them are marked (spent or skipped). */
+  estimatesSpent: number
+  estimatesDone: number
 }
+
+/** What the marked ones of these itinerary items really cost (each key once), in "my money"; undefined = none marked. */
+export function markedSpent(items: Pick<MoneyItem, 'spentKey'>[], trip: Trip): number | undefined {
+  const marked = trip.itinerarySpent ?? {}
+  const keys = [...new Set(items.map((i) => i.spentKey).filter((k): k is string => !!k && !!marked[k]))]
+  if (!keys.length) return undefined
+  return sumItems(
+    keys.map((k) => ({ amount: marked[k] })),
+    trip,
+  ) ?? undefined
+}
+
+/** An additional estimate ticked skipped (spent 0). */
+export const isSkipped = (e: Estimate): boolean => e.spent?.amount === 0
 
 /** Per category, biggest estimate first; null when an amount can't be converted (no exchange rate). */
 export function categoryMoney(money: TripMoney, trip: Trip): CategoryMoney[] | null {
@@ -307,11 +346,42 @@ export function categoryMoney(money: TripMoney, trip: Trip): CategoryMoney[] | n
     const additional = (trip.estimates ?? []).filter((e) => e.category === category)
     const spentItems = money.spent.filter((i) => i.category === category)
     if (!items.length && !additional.length && !spentItems.length) continue
-    const itinerary = sumItems(items, trip)
-    const extra = sumItems(additional, trip)
-    const spent = sumItems(spentItems, trip)
-    if (itinerary == null || extra == null || spent == null) return null
-    result.push({ category, items, additional, itinerary, extra, estimate: itinerary + extra, spentItems, spent })
+    const marked = trip.itinerarySpent ?? {}
+    const itineraryPending = sumItems(
+      items.filter((i) => !i.spentKey || !marked[i.spentKey]),
+      trip,
+    )
+    // Each key once (a day's fares of one kind may be several items, one per currency).
+    const keys = [...new Set(items.map((i) => i.spentKey).filter((k): k is string => !!k && !!marked[k]))]
+    const itinerarySpent = sumItems(
+      keys.map((k) => ({ amount: marked[k] })),
+      trip,
+    )
+    const extra = sumItems(
+      additional.filter((e) => !e.spent),
+      trip,
+    )
+    const logged = sumItems(spentItems, trip)
+    const estimatesSpent = sumItems(
+      additional.map((e) => ({ amount: e.spent })),
+      trip,
+    )
+    if (itineraryPending == null || itinerarySpent == null || extra == null || logged == null || estimatesSpent == null) return null
+    const itinerary = itineraryPending + itinerarySpent
+    result.push({
+      category,
+      items,
+      additional,
+      itinerary,
+      itineraryPending,
+      itinerarySpent,
+      extra,
+      estimate: itinerary + extra + estimatesSpent,
+      spentItems,
+      spent: logged + itinerarySpent + estimatesSpent,
+      estimatesSpent,
+      estimatesDone: additional.filter((e) => e.spent).length,
+    })
   }
   return result.sort((a, b) => b.estimate - a.estimate)
 }

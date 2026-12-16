@@ -6,6 +6,7 @@ import {
   displayAmount,
   byBookingOrder,
   itemAmount,
+  markedSpent,
   sumItems,
   type CategoryMoney,
   type MoneyItem,
@@ -14,6 +15,7 @@ import {
 import type { Estimate, Expense, ExpenseCategory, Stay, Trip } from '../db/model'
 import { updateTrip } from '../db/trips'
 import { formatDay } from '../dates'
+import type { IconName } from '../iconPaths'
 import { dayCity } from '../db/stays'
 import { formatMoney, MODE_ICON, MODE_LABEL } from '../format'
 import type { SegmentMode } from '../routing/types'
@@ -24,7 +26,13 @@ import { updateExpense } from '../db/expenses'
 import { CategorySelect } from './CategorySelect'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
+import { YourEstimates } from './YourEstimates'
+import { SpentCells, type SpentControl } from './ItinerarySpent'
+import { WIDE } from '../breakpoints'
+import { useMediaQuery } from '../useMediaQuery'
+import { MONEY_DISPLAY, MONEY_LOCALE } from '../i18n/language'
 import { currencyChoices } from '../money/currencies'
+import { t, tn } from '../i18n/t'
 
 // The Budget page (User's model and picks from mocks, 2026-10-27): what needs booking is paid before the trip;
 // everything else is an estimate (the itinerary + additional estimates); during the trip, estimated vs spent.
@@ -33,7 +41,9 @@ import { currencyChoices } from '../money/currencies'
 const useMoney = (trip: Trip) => (amount: number) => formatMoney({ amount, currency: trip.displayCurrency })
 
 const compact = (amount: number, currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(amount)
+  new Intl.NumberFormat(MONEY_LOCALE, { style: 'currency', currency, currencyDisplay: MONEY_DISPLAY, notation: 'compact', maximumFractionDigits: 1 }).format(
+    amount,
+  )
 
 /** Which rows are unfolded: any number at once (User, 2026-11-02: opening one used to close the other). */
 function useOpenSet<T>(): [(key: T) => boolean, (key: T) => void] {
@@ -48,6 +58,14 @@ function useOpenSet<T>(): [(key: T) => boolean, (key: T) => void] {
 }
 
 const categoryColor = (category: ExpenseCategory) => `var(--cat-${category})`
+
+/** "Book before the trip"'s groups, in the order of importance (`byBookingOrder`). */
+const BOOKING_GROUPS: { kind: NonNullable<MoneyItem['booking']>; label: string; icon: IconName; category: ExpenseCategory }[] = [
+  { kind: 'flight', label: t('Flights'), icon: 'plane', category: 'transport' },
+  { kind: 'transport', label: t('Other transport'), icon: 'train', category: 'transport' },
+  { kind: 'hotel', label: t('Hotels'), icon: 'home', category: 'lodging' },
+  { kind: 'ticket', label: t('Tickets & reservations'), icon: 'ticket', category: 'activities' },
+]
 
 const share = (amount: number, of: number) => `${of > 0 ? Math.max(0, Math.min(100, (amount / of) * 100)) : 0}%`
 
@@ -75,11 +93,11 @@ export function TripMoneyCard({
   const head = (
     <div className="money-head">
       <p className="trip-money-kicker">
-        <Icon name="wallet" size={16} /> Trip money
+        <Icon name="wallet" size={16} /> {t('Trip money')}
       </p>
       {trip.savedMoney && !editing && (
         <button type="button" className="link" onClick={() => setEditing(true)}>
-          Edit
+          <Icon name="edit" size={14} /> {t('Edit')}
         </button>
       )}
     </div>
@@ -89,7 +107,7 @@ export function TripMoneyCard({
     return (
       <section className="card trip-money">
         {head}
-        <p className="muted small">Set the rate of each currency (Trip settings, on the itinerary page) to add up amounts in {trip.displayCurrency}.</p>
+        <p className="muted small">{t('Set the rate of each currency (Trip settings) to add up amounts in {code}.', { code: trip.displayCurrency })}</p>
         {editing || !trip.savedMoney ? <SavedEdit trip={trip} onDone={() => setEditing(false)} /> : <p className="money-reserve">{formatMoney(trip.savedMoney)}</p>}
       </section>
     )
@@ -109,7 +127,7 @@ export function TripMoneyCard({
         <SavedEdit trip={trip} onDone={() => setEditing(false)} />
       ) : (
         <>
-          <p className="muted small money-reserve-label">Set aside for the trip</p>
+          <p className="muted small money-reserve-label">{t('Set aside for the trip')}</p>
           <p className="money-reserve">{reserve != null ? show(reserve) : formatMoney(trip.savedMoney)}</p>
         </>
       )}
@@ -124,27 +142,27 @@ export function TripMoneyCard({
         </span>
       )}
       <ul className="money-lines">
-        <MoneyLine swatch="paid" label={started ? 'Booked (paid before)' : 'Booked (paid)'} amount={-paid} show={show} />
-        {(toBook > 0 || !started) && <MoneyLine swatch="unbooked" label="Still to book" amount={-toBook} show={show} />}
-        {started && <MoneyLine swatch="spent" label="Spent on the trip" amount={-spent} show={show} />}
-        <MoneyLine swatch="estimated" label={started ? 'Estimated, still to spend' : 'Estimated'} amount={-(started ? estimatedLeft : estimated)} show={show} />
+        <MoneyLine swatch="paid" label={started ? t('Booked (paid before)') : t('Booked (paid)')} amount={-paid} show={show} />
+        {(toBook > 0 || !started) && <MoneyLine swatch="unbooked" label={t('Still to book')} amount={-toBook} show={show} />}
+        {started && <MoneyLine swatch="spent" label={t('Spent on the trip')} amount={-spent} show={show} />}
+        <MoneyLine swatch="estimated" label={started ? t('Estimated, still to spend') : t('Estimated')} amount={-(started ? estimatedLeft : estimated)} show={show} />
         <li className="money-result">
           {left == null ? (
             <>
-              <span>Needed for the trip</span>
+              <span>{t('Needed for the trip')}</span>
               <strong>{show(needed)}</strong>
             </>
           ) : left >= 0 ? (
             <>
               <span className="ok-text">
-                <Icon name="check" size={16} /> Left over
+                <Icon name="check" size={16} /> {t('Left over')}
               </span>
               <strong className="ok-text">{show(left)}</strong>
             </>
           ) : (
             <>
               <span className="money-alert">
-                <Icon name="warning" size={16} /> Missing
+                <Icon name="warning" size={16} /> {t('Missing')}
               </span>
               <strong className="money-alert">{show(-left)}</strong>
             </>
@@ -179,7 +197,7 @@ function SavedEdit({ trip, onDone }: { trip: Trip; onDone: () => void }) {
   return (
     <div className="saved-edit">
       <label className="field-label" htmlFor="saved-money">
-        Set aside for the trip <span className="muted">(including what you already paid)</span>
+        {t('Set aside for the trip')} <span className="muted">{t('(including what you already paid)')}</span>
       </label>
       <div className="savings-input">
         <input
@@ -193,7 +211,7 @@ function SavedEdit({ trip, onDone }: { trip: Trip; onDone: () => void }) {
           placeholder="0"
         />
         <select
-          aria-label="Currency"
+          aria-label={t('Currency')}
           value={currency}
           onChange={(e) => {
             setCurrency(e.target.value)
@@ -205,8 +223,8 @@ function SavedEdit({ trip, onDone }: { trip: Trip; onDone: () => void }) {
           ))}
         </select>
         {trip.savedMoney && (
-          <button type="button" onClick={onDone}>
-            Done
+          <button type="button" className="primary" onClick={onDone}>
+            {t('Done')}
           </button>
         )}
       </div>
@@ -234,43 +252,62 @@ export function BookAheadCard({ trip, items, expenses }: { trip: Trip; items: Mo
   // A hotel or journey opens its form (they used to be edited in "Hotels, transport & other trip costs", removed
   // 2026-11-02: User found it repeated this card).
   const expenseOf = (item: MoneyItem) => (item.expenseId ? expenses.find((e) => e.id === item.expenseId) : undefined)
-  const row = (item: MoneyItem) => (
-    <li key={item.id} className={item.booked ? 'paid' : undefined}>
-      {expenseOf(item) ? (
-        <button type="button" className="money-item-name money-item-edit" onClick={() => setEditing(expenseOf(item)!)}>
-          <Icon name={item.icon} size={16} />
-          <span>{item.name}</span>
-        </button>
-      ) : (
-        <span className="money-item-name">
-          <Icon name={item.icon} size={16} />
-          <span>{item.name}</span>
+  // Just the name (User, 2026-12-16: no date or nights beside it), cut with "…" well before the price.
+  const row = (item: MoneyItem) => {
+    const name = <span>{item.name}</span>
+    return (
+      <li key={item.id} className={item.booked ? 'paid' : undefined}>
+        {expenseOf(item) ? (
+          <button type="button" className="money-item-name money-item-edit" onClick={() => setEditing(expenseOf(item)!)}>
+            {name}
+          </button>
+        ) : (
+          <span className="money-item-name">{name}</span>
+        )}
+        <span className={`num${item.booked ? ' ok-text' : ''}`}>
+          {amount(item)}
+          {item.booked && <Icon name="check" size={14} />}
         </span>
-      )}
-      <span className={`num${item.booked ? ' ok-text' : ''}`}>
-        {amount(item)}
-        {item.booked && <Icon name="check" size={14} />}
-      </span>
-    </li>
-  )
+      </li>
+    )
+  }
+  // Grouped by kind (User's choice 2B from a mock, 2026-12-16): a small heading with the count and subtotal, the
+  // items under it, indented, in the order of importance (`byBookingOrder`).
+  const grouped = (list: MoneyItem[]) =>
+    BOOKING_GROUPS.map((group) => {
+      const groupItems = list.filter((i) => (i.booking ?? 'ticket') === group.kind)
+      if (!groupItems.length) return null
+      const subtotal = sumItems(groupItems, trip)
+      return (
+        <div key={group.kind} className="book-group" style={{ ['--cat' as string]: categoryColor(group.category) }}>
+          <div className="book-group-head">
+            <span>
+              <Icon name={group.icon} size={14} /> {group.label} · {groupItems.length}
+            </span>
+            {subtotal != null && <span className="num">{show(subtotal)}</span>}
+          </div>
+          <ul className="money-items book-items">{groupItems.map(row)}</ul>
+        </div>
+      )
+    })
 
   return (
     <section className="card book-ahead">
       <div className="money-head">
         <p className="trip-money-kicker">
-          <Icon name="calendar" size={16} /> Book before the trip
+          <Icon name="calendar" size={16} /> {t('Book before the trip')}
         </p>
         <a className="link small" href={href({ page: 'trip', tripId: trip.id })}>
-          Checklist <Icon name="forward" size={14} />
+          {t('Checklist')} <Icon name="forward" size={14} />
         </a>
       </div>
       {items.length === 0 ? (
-        <p className="muted small">Hotels, flights and tickets that need booking show up here once they're in the itinerary.</p>
+        <p className="muted small">{t("Hotels, flights and tickets that need booking show up here once they're in the itinerary.")}</p>
       ) : (
         <>
           <div className="book-ahead-count small">
             <span className="muted">
-              {booked.length} of {items.length} booked
+              {t('{n} of {m} booked', { n: booked.length, m: items.length })}
             </span>
             {paid != null && toBook != null && <span className="num">{show(paid + toBook)}</span>}
           </div>
@@ -279,26 +316,28 @@ export function BookAheadCard({ trip, items, expenses }: { trip: Trip; items: Mo
           </span>
           {paid != null && toBook != null && (
             <div className="book-ahead-count small">
-              <span className="ok-text num">{show(paid)} paid</span>
-              <span className="num">{show(toBook)} to book</span>
+              <span className="ok-text num">{t('{amount} paid', { amount: show(paid) })}</span>
+              <span className="num">{t('{amount} to book', { amount: show(toBook) })}</span>
             </div>
           )}
-          <ul className="money-items">
-            {left.map(row)}
-            {booked.length > 0 && (
-              <li>
-                <button type="button" className="link-quiet" aria-expanded={showPaid} onClick={() => setShowPaid(!showPaid)}>
-                  <Icon name={showPaid ? 'down' : 'forward'} size={14} />{' '}
-                  {left.length === 0 ? `All ${booked.length} booked` : `${showPaid ? 'Hide' : 'Show'} the ${booked.length} paid`}
-                </button>
-              </li>
-            )}
-            {showPaid && booked.map(row)}
-          </ul>
+          {grouped(left)}
+          {booked.length > 0 && (
+            <div className="book-paid-toggle">
+              <button type="button" className="link-quiet" aria-expanded={showPaid} onClick={() => setShowPaid(!showPaid)}>
+                <Icon name={showPaid ? 'down' : 'forward'} size={14} />{' '}
+                {left.length === 0
+                  ? t('All {n} booked', { n: booked.length })
+                  : showPaid
+                    ? tn(booked.length, 'Hide the paid one', 'Hide the {n} paid')
+                    : tn(booked.length, 'Show the paid one', 'Show the {n} paid')}
+              </button>
+            </div>
+          )}
+          {showPaid && grouped(booked)}
         </>
       )}
       {editing && (
-        <Sheet title={editing.hotel ? 'Hotel' : 'Transport'} onClose={() => setEditing(null)}>
+        <Sheet title={editing.hotel ? t('Hotel') : t('Transport')} onClose={() => setEditing(null)}>
           <div className="trip-costs-sheet">
             {(() => {
               const props = {
@@ -324,22 +363,43 @@ function itinerarySummary(category: ExpenseCategory, items: MoneyItem[]): string
   const n = items.length
   if (category === 'transport' && items.every((i) => i.mode)) {
     const rides = items.reduce((sum, i) => sum + (i.uses ?? 1), 0)
-    return `${rides} ${rides === 1 ? 'ride' : 'rides'}`
+    return tn(rides, '{n} ride', '{n} rides')
   }
-  const noun = { food: 'restaurant', shopping: 'shop', activities: 'place' }[category as string]
-  return noun ? `${n} ${noun}${n === 1 ? '' : 's'}` : `${n} in the itinerary`
+  if (category === 'food') return tn(n, '{n} restaurant', '{n} restaurants')
+  if (category === 'shopping') return tn(n, '{n} shop', '{n} shops')
+  if (category === 'activities') return tn(n, '{n} place', '{n} places')
+  return t('{n} in the itinerary', { n })
 }
 
-const dayText = (item: { day?: number }) => (item.day ? `Day ${item.day}` : 'Trip')
+const dayText = (item: { day?: number }) => (item.day ? t('Day {n}', { n: item.day }) : t('Trip'))
+
+/** An item's name and its day: side by side on computers (two cells), the day under the name on phones (3A). */
+function NameCell({ item, wide }: { item: MoneyItem; wide: boolean }) {
+  if (wide)
+    return (
+      <>
+        <td>{item.name}</td>
+        <td className="muted">{dayText(item)}</td>
+      </>
+    )
+  return (
+    <td>
+      <span className="name-with-day">
+        {item.name}
+        <span className="muted small">{dayText(item)}</span>
+      </span>
+    </td>
+  )
+}
 
 /**
  * Transport in "Estimates" (User's choice E2 from a mock, 2026-11-02): one row per kind of transport with how many
  * rides and its estimate, biggest first; a tap opens it by day (never the lines: irrelevant for a budget), flights
  * one by one with their route. Items with no kind (a free-form cost) stay plain rows.
  */
-function TransportRows({ items, trip, amount }: { items: MoneyItem[]; trip: Trip; amount: (item: MoneyItem) => string }) {
+function TransportRows({ items, ctl }: { items: MoneyItem[]; ctl: SpentControl }) {
+  const { trip } = ctl
   const [isOpen, toggle] = useOpenSet<SegmentMode>()
-  const show = useMoney(trip)
   const kinds = new Map<SegmentMode, MoneyItem[]>()
   for (const item of items) if (item.mode) kinds.set(item.mode, [...(kinds.get(item.mode) ?? []), item])
   const rows = [...kinds].map(([mode, list]) => ({ mode, list, sum: sumItems(list, trip), uses: list.reduce((n, i) => n + (i.uses ?? 1), 0) }))
@@ -350,7 +410,7 @@ function TransportRows({ items, trip, amount }: { items: MoneyItem[]; trip: Trip
     const groups = new Map<string, { label: string; list: MoneyItem[] }>()
     for (const item of list) {
       const key = item.day ? `d${item.day}` : item.id
-      const label = item.day ? `Day ${item.day}${item.date ? ` · ${formatDay(item.date)}` : ''}` : item.name
+      const label = item.day ? `${t('Day {n}', { n: item.day })}${item.date ? ` · ${formatDay(item.date)}` : ''}` : item.name
       groups.set(key, { label, list: [...(groups.get(key)?.list ?? []), item] })
     }
     return [...groups].map(([key, g]) => ({ key, ...g, uses: g.list.reduce((n, i) => n + (i.uses ?? 1), 0), sum: sumItems(g.list, trip) }))
@@ -373,7 +433,7 @@ function TransportRows({ items, trip, amount }: { items: MoneyItem[]; trip: Trip
                 </button>
               </td>
               <td className="num">{uses}</td>
-              <td className="num">{sum != null ? show(sum) : '—'}</td>
+              <SpentCells ctl={ctl} estimate={sum} spent={markedSpent(list, trip)} />
             </tr>
             {unfolded &&
               (flight
@@ -383,14 +443,15 @@ function TransportRows({ items, trip, amount }: { items: MoneyItem[]; trip: Trip
                         {item.name} <span className="muted">· {dayText(item)}</span>
                       </td>
                       <td className="num muted">{item.detail ?? ''}</td>
-                      <td className="num muted">{amount(item)}</td>
+                      <SpentCells ctl={ctl} estimate={itemAmount(item, trip)} spentKey={item.spentKey} />
                     </tr>
                   ))
-                : byDay(list).map((g) => (
+                : // One real cost per day of this kind (User's choice 2A, 2026-12-16).
+                  byDay(list).map((g) => (
                     <tr key={g.key} className="estimate-group-sub">
                       <td className="muted">{g.label}</td>
                       <td className="num muted">{g.uses}</td>
-                      <td className="num muted">{g.sum != null ? show(g.sum) : g.list.map(amount).join(' + ')}</td>
+                      <SpentCells ctl={ctl} estimate={g.sum} spentKey={g.list[0].spentKey} />
                     </tr>
                   )))}
           </Fragment>
@@ -404,7 +465,7 @@ function TransportRows({ items, trip, amount }: { items: MoneyItem[]; trip: Trip
               {item.name} <span className="muted">· {dayText(item)}</span>
             </td>
             <td />
-            <td className="num">{amount(item)}</td>
+            <SpentCells ctl={ctl} estimate={itemAmount(item, trip)} spentKey={item.spentKey} />
           </tr>
         ))}
     </>
@@ -416,13 +477,13 @@ function TransportRows({ items, trip, amount }: { items: MoneyItem[]; trip: Trip
  * and their estimate; a tap opens its restaurants / shops with the day and estimate. The city of a day is `dayCity` (a day trip's
  * city alone; a travel day "Osaka → Okinawa").
  */
-function CityRows({ items, trip, stays, amount }: { items: MoneyItem[]; trip: Trip; stays: Stay[]; amount: (item: MoneyItem) => string }) {
+function CityRows({ items, stays, ctl }: { items: MoneyItem[]; stays: Stay[]; ctl: SpentControl }) {
+  const { trip } = ctl
   const [isOpen, toggle] = useOpenSet<string>()
-  const show = useMoney(trip)
   const cities = new Map<string, MoneyItem[]>()
   const ordered = [...items].sort((a, b) => (a.day ?? 1e9) - (b.day ?? 1e9))
   for (const item of ordered) {
-    const city = (item.date && dayCity(stays, item.date)) || (item.day ? 'No city' : 'Trip')
+    const city = (item.date && dayCity(stays, item.date)) || (item.day ? t('No city') : t('Trip'))
     cities.set(city, [...(cities.get(city) ?? []), item])
   }
   return (
@@ -441,15 +502,14 @@ function CityRows({ items, trip, stays, amount }: { items: MoneyItem[]; trip: Tr
                   {city} <span className="muted">· {list.length}</span>
                 </button>
               </td>
-              <td />
-              <td className="num">{sum != null ? show(sum) : '—'}</td>
+              {ctl.wide && <td />}
+              <SpentCells ctl={ctl} estimate={sum} spent={markedSpent(list, trip)} />
             </tr>
             {unfolded &&
               list.map((item) => (
                 <tr key={item.id} className="estimate-group-sub">
-                  <td>{item.name}</td>
-                  <td className="muted">{dayText(item)}</td>
-                  <td className="num">{amount(item)}</td>
+                  <NameCell item={item} wide={ctl.wide} />
+                  <SpentCells ctl={ctl} estimate={itemAmount(item, trip)} spentKey={item.spentKey} />
                 </tr>
               ))}
           </Fragment>
@@ -476,6 +536,9 @@ export function EstimatesCard({
 }) {
   const [isOpen, toggle] = useOpenSet<ExpenseCategory>()
   const [sheet, setSheet] = useState<ExpenseCategory | 'new' | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const wide = useMediaQuery(WIDE)
+  const ctl: SpentControl = { trip, wide, editing, setEditing }
   const show = useMoney(trip)
   const total = (categories ?? []).reduce((sum, c) => sum + c.estimate, 0)
   const amount = (item: { amount?: { amount: number; currency: string } }) => {
@@ -488,25 +551,33 @@ export function EstimatesCard({
       <div className="money-head">
         <h2 className="trip-money-kicker">
           {/* Thinner than the bold title would make it: thick, the slice merged with the pie. */}
-          <Icon name="pie" size={16} weight={1.8} /> {started ? 'Estimated vs spent' : 'Estimates'}
+          <Icon name="pie" size={16} weight={1.8} /> {started ? t('Estimated vs spent') : t('Estimates')}
         </h2>
         {!started && categories && <strong className="num">{show(total)}</strong>}
       </div>
       {!categories ? (
-        <p className="muted small">Set the rate of each currency (Trip settings) to add up amounts in different currencies.</p>
+        <p className="muted small">{t('Set the rate of each currency (Trip settings) to add up amounts in different currencies.')}</p>
       ) : (
         <>
           {!started && (
-            <p className="muted small">From your itinerary, plus additional estimates. Tap a name to change it, the arrow to see what's in it.</p>
+            <p className="muted small">{t("From your itinerary, plus additional estimates. Tap a name to change it, the arrow to see what's in it.")}</p>
           )}
           <ul className="estimate-cats">
             {categories.map((c) => {
               const over = c.spent > c.estimate
               const unfolded = isOpen(c.category)
-              const transportKinds = !started && c.category === 'transport'
-              const foodCities = !started && (c.category === 'food' || c.category === 'shopping')
+              const transportKinds = c.category === 'transport'
+              const foodCities = c.category === 'food' || c.category === 'shopping'
               return (
                 <li key={c.category} className="estimate-cat" style={{ ['--cat' as string]: categoryColor(c.category) }}>
+                  {/* A click anywhere on the head or the bar folds / unfolds like the chevron (User, 2026-12-16); the
+                      name still opens the category's sheet. Keyboard: the chevron. */}
+                  <div
+                    className="estimate-cat-toggle"
+                    onClick={(e) => {
+                      if (!(e.target as HTMLElement).closest('button')) toggle(c.category)
+                    }}
+                  >
                   <div className="estimate-cat-head">
                     <button type="button" className="estimate-cat-name" onClick={() => setSheet(c.category)}>
                       <Icon name={CATEGORY_ICON[c.category]} size={17} /> {CATEGORY_LABEL[c.category]}
@@ -514,7 +585,7 @@ export function EstimatesCard({
                     <span className="estimate-cat-total num">
                       {started ? (
                         <>
-                          <strong>{show(c.spent)}</strong> <span className="muted">of {show(c.estimate)}</span>
+                          <strong>{show(c.spent)}</strong> <span className="muted">{t('of {amount}', { amount: show(c.estimate) })}</span>
                         </>
                       ) : (
                         <strong>{show(c.estimate)}</strong>
@@ -523,7 +594,7 @@ export function EstimatesCard({
                         type="button"
                         className={`ghost icon-button estimate-chevron${unfolded ? ' open' : ''}`}
                         aria-expanded={unfolded}
-                        aria-label={`What's in ${CATEGORY_LABEL[c.category]}`}
+                        aria-label={t("What's in {name}", { name: CATEGORY_LABEL[c.category] })}
                         onClick={() => toggle(c.category)}
                       >
                         <Icon name={unfolded ? 'down' : 'forward'} size={16} />
@@ -531,43 +602,53 @@ export function EstimatesCard({
                     </span>
                   </div>
                   {started ? (
+                    <span className="estimate-bar" aria-hidden="true">
+                      <span className="fill" style={{ width: share(Math.min(c.spent, c.estimate), Math.max(c.spent, c.estimate)) }} />
+                      {over && <span className="over" style={{ width: share(c.spent - c.estimate, c.spent) }} />}
+                    </span>
+                  ) : (
+                    // Solid: what has its real cost typed (itinerary items and added estimates); striped: still
+                    // guesses, the itinerary's too (User, 2026-12-16).
+                    <span className="estimate-bar" aria-hidden="true">
+                      <span className="fill" style={{ width: share(c.itinerarySpent + c.estimatesSpent, c.estimate) }} />
+                      <span className="extra" style={{ width: share(c.itineraryPending + c.extra, c.estimate) }} />
+                    </span>
+                  )}
+                  </div>
+                  {started ? (
                     <>
-                      <span className="estimate-bar" aria-hidden="true">
-                        <span className="fill" style={{ width: share(Math.min(c.spent, c.estimate), Math.max(c.spent, c.estimate)) }} />
-                        {over && <span className="over" style={{ width: share(c.spent - c.estimate, c.spent) }} />}
-                      </span>
                       <div className="estimate-cat-status small">
-                        <span className="muted">{c.estimate > 0 ? `${Math.round((c.spent / c.estimate) * 100)}% spent` : 'Not estimated'}</span>
+                        <span className="muted">{c.estimate > 0 ? t('{n}% spent', { n: Math.round((c.spent / c.estimate) * 100) }) : t('Not estimated')}</span>
                         {over ? (
                           <span className="money-alert">
-                            <Icon name="warning" size={14} /> {show(c.spent - c.estimate)} over
+                            <Icon name="warning" size={14} /> {t('{amount} over', { amount: show(c.spent - c.estimate) })}
                           </span>
                         ) : (
-                          <span className="ok-text">{show(c.estimate - c.spent)} left</span>
+                          <span className="ok-text">{t('{amount} left', { amount: show(c.estimate - c.spent) })}</span>
                         )}
                       </div>
                     </>
                   ) : (
                     <>
-                      <span className="estimate-bar" aria-hidden="true">
-                        <span className="fill" style={{ width: share(c.itinerary, c.estimate) }} />
-                        <span className="extra" style={{ width: share(c.extra, c.estimate) }} />
-                      </span>
                       <div className="estimate-chips">
                         {c.items.length > 0 && (
                           <span className="estimate-chip">
-                            <Icon name="calendar" size={12} /> {itinerarySummary(c.category, c.items)} · {compact(c.itinerary, trip.displayCurrency)}
+                            <Icon name="calendar" size={12} /> {t('Itinerary')} · {itinerarySummary(c.category, c.items)} ·{' '}
+                            {compact(c.itinerary, trip.displayCurrency)}
                           </span>
                         )}
-                        {c.additional.map((e) => (
-                          <span key={e.id} className="estimate-chip additional">
-                            {e.label} · {compact(itemAmount(e, trip) ?? e.amount.amount, trip.displayCurrency)}
+                        {/* The estimates typed on this page as one chip (User's choice 1A, 2026-12-16): how many and
+                            their total (those with a real cost at that cost); a check once all have one. */}
+                        {c.additional.length > 0 && (
+                          <span className={`estimate-chip additional${c.estimatesDone === c.additional.length ? ' spent' : ''}`}>
+                            <Icon name={c.estimatesDone === c.additional.length ? 'check' : 'edit'} size={12} /> {t('Added by you')} ·{' '}
+                            {c.additional.length} · {compact(c.extra + c.estimatesSpent, trip.displayCurrency)}
                           </span>
-                        ))}
+                        )}
                         <button
                           type="button"
                           className="estimate-chip add"
-                          aria-label={`Add an estimate to ${CATEGORY_LABEL[c.category]}`}
+                          aria-label={t('Add an estimate to {name}', { name: CATEGORY_LABEL[c.category] })}
                           onClick={() => setSheet(c.category)}
                         >
                           <Icon name="plus" size={12} />
@@ -575,63 +656,74 @@ export function EstimatesCard({
                       </div>
                     </>
                   )}
-                  {unfolded && (
-                    <table className={`estimate-table${transportKinds ? ' grouped by-kind' : foodCities ? ' grouped' : ''}`}>
+                  {/* The itinerary's items with what they really cost (User's choice 1A, 2026-12-16), before and
+                      during the trip. */}
+                  {unfolded && c.items.length > 0 && (
+                    <table className={`estimate-table spent-table${wide ? ' wide' : ''}${c.items.some((i) => i.spentKey && i.spentKey === editing) ? ' editing' : ''}${transportKinds ? ' grouped by-kind' : foodCities ? ' grouped' : ''}`}>
                       <thead>
                         <tr>
-                          <th>{started ? 'Spent' : CATEGORY_LABEL[c.category]}</th>
-                          {transportKinds ? <th className="num">Uses</th> : <th>Day</th>}
-                          <th className="num">{started ? 'Amount' : 'Estimate'}</th>
+                          <th>{CATEGORY_LABEL[c.category]}</th>
+                          {transportKinds ? <th className="num">{t('Uses')}</th> : wide && <th>{t('Day')}</th>}
+                          <th className="num">{t('Estimate')}</th>
+                          {wide && <th className="num">{t('Spent')}</th>}
+                          <th className="spent-actions" aria-label={t('Actions')} />
                         </tr>
                       </thead>
                       <tbody>
-                        {started
-                          ? c.spentItems.map((item) => (
-                              <tr key={item.id}>
-                                <td>{item.name}</td>
-                                <td className="muted">{dayText(item)}</td>
-                                <td className="num">{amount(item)}</td>
-                              </tr>
-                            ))
-                          : [
-                              ...(transportKinds
-                                ? [<TransportRows key="transport" items={c.items} trip={trip} amount={amount} />]
-                                : foodCities
-                                  ? [<CityRows key="cities" items={c.items} trip={trip} stays={stays} amount={amount} />]
-                                : c.items.map((item) => (
-                                    <tr key={item.id}>
-                                      <td>{item.name}</td>
-                                      <td className="muted">{dayText(item)}</td>
-                                      <td className="num">{amount(item)}</td>
-                                    </tr>
-                                  ))),
-                              ...c.additional.map((e) => (
-                                <tr key={e.id} className="additional">
-                                  <td>
-                                    {e.label} <span className="muted small">· additional</span>
-                                  </td>
-                                  <td className="muted">—</td>
-                                  <td className="num">{amount(e)}</td>
-                                </tr>
-                              )),
-                            ]}
-                        {started && c.spentItems.length === 0 && (
+                        {transportKinds ? (
+                          <TransportRows items={c.items} ctl={ctl} />
+                        ) : foodCities ? (
+                          <CityRows items={c.items} stays={stays} ctl={ctl} />
+                        ) : (
+                          c.items.map((item) => (
+                            <tr key={item.id}>
+                              <NameCell item={item} wide={wide} />
+                              <SpentCells ctl={ctl} estimate={itemAmount(item, trip)} spentKey={item.spentKey} />
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  )}
+                  {unfolded && started && (c.spentItems.length > 0 || (!c.items.length && !c.additional.length)) && (
+                    <table className="estimate-table">
+                      <thead>
+                        <tr>
+                          <th>{t('Logged on the days')}</th>
+                          <th>{t('Day')}</th>
+                          <th className="num">{t('Amount')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {c.spentItems.map((item) => (
+                          <tr key={item.id}>
+                            <td>{item.name}</td>
+                            <td className="muted">{dayText(item)}</td>
+                            <td className="num">{amount(item)}</td>
+                          </tr>
+                        ))}
+                        {c.spentItems.length === 0 && (
                           <tr>
                             <td colSpan={3} className="muted">
-                              Nothing spent yet: log it on the days.
+                              {t('Nothing logged on the days yet.')}
                             </td>
                           </tr>
                         )}
                       </tbody>
                     </table>
                   )}
+                  {/* The estimates typed by hand, each with its circle (User's choice V1, 2026-12-16). */}
+                  {unfolded && c.additional.length > 0 && (
+                    <YourEstimates trip={trip} estimates={c.additional} spent={c.estimatesSpent} done={c.estimatesDone} />
+                  )}
                 </li>
               )
             })}
           </ul>
-          {categories.length === 0 && <p className="muted small">Prices on the places of your days and their routes add up here.</p>}
-          <button type="button" className="link estimate-add" onClick={() => setSheet('new')}>
-            <Icon name="plus" size={14} /> Add an estimate
+          {categories.length === 0 && <p className="muted small">{t('Prices on the places of your days and their routes add up here.')}</p>}
+          {/* A real button, not a link (User, 2026-12-16). */}
+          <button type="button" className="estimate-add" onClick={() => setSheet('new')}>
+            <Icon name="plus" size={14} /> {t('Add an estimate')}
           </button>
         </>
       )}
@@ -702,17 +794,19 @@ function EstimateSheet({
       label: item.label.trim() || CATEGORY_LABEL[category],
       category,
       amount: { amount: Number(item.amount), currency: item.currency },
+      // What it really cost (the circle) stays as it was.
+      ...(all.find((x) => x.id === item.id)?.spent ? { spent: all.find((x) => x.id === item.id)!.spent } : {}),
     }))
     void updateTrip(trip.id, { estimates: [...all.filter((x) => x.category !== category), ...kept] }).then(onClose)
   }
 
   return (
-    <Sheet title={fixed ? CATEGORY_LABEL[fixed] : 'New estimate'} onClose={onClose}>
+    <Sheet title={fixed ? CATEGORY_LABEL[fixed] : t('New estimate')} onClose={onClose}>
       <form className="estimate-sheet" onSubmit={submit}>
         {!fixed && (
           <div className="category-field">
             <label className="field-label" htmlFor="estimate-category">
-              Category
+              {t('Category')}
             </label>
             <CategorySelect
               id="estimate-category"
@@ -726,11 +820,13 @@ function EstimateSheet({
         )}
         <div>
           <p className="estimate-sheet-total">{total != null ? show(total) : '—'}</p>
-          <p className="muted small">estimated for the trip</p>
+          <p className="muted small">{t('estimated for the trip')}</p>
         </div>
         <div className="estimate-sheet-cols">
           <div>
-            <p className="estimate-items-title">From the itinerary · {current ? show(current.itinerary) : show(0)}</p>
+            <p className="estimate-items-title">
+              {t('From the itinerary')} · {current ? show(current.itinerary) : show(0)}
+            </p>
             {fromItinerary.length ? (
               <>
                 <ul className="money-items">
@@ -744,19 +840,22 @@ function EstimateSheet({
                     </li>
                   ))}
                 </ul>
-                <p className="muted small">Change these on the places themselves.</p>
+                <p className="muted small">{t('Change these on the places themselves.')}</p>
               </>
             ) : (
-              <p className="muted small">Nothing of it in the itinerary yet.</p>
+              <p className="muted small">{t('Nothing of it in the itinerary yet.')}</p>
             )}
           </div>
           <div className="estimate-additional">
-            <p className="estimate-items-title">Additional estimates{extra != null ? ` · ${show(extra)}` : ''}</p>
+            <p className="estimate-items-title">
+              {t('Additional estimates')}
+              {extra != null ? ` · ${show(extra)}` : ''}
+            </p>
             {items.map((item) => (
               <div key={item.id} className="estimate-item">
                 <input
-                  aria-label="What"
-                  placeholder="What"
+                  aria-label={t('What')}
+                  placeholder={t('What')}
                   value={item.label}
                   onChange={(e) => change(item.id, { label: e.target.value })}
                 />
@@ -766,7 +865,7 @@ function EstimateSheet({
                     min="0"
                     step="any"
                     inputMode="decimal"
-                    aria-label="Amount"
+                    aria-label={t('Amount')}
                     placeholder="0"
                     value={item.amount}
                     onChange={(e) => change(item.id, { amount: e.target.value })}
@@ -775,7 +874,7 @@ function EstimateSheet({
                     <button
                       type="button"
                       className="estimate-currency"
-                      title="Change the currency"
+                      title={t('Change the currency')}
                       onClick={() => change(item.id, { currency: currencies[(currencies.indexOf(item.currency) + 1) % currencies.length] })}
                     >
                       {item.currency}
@@ -784,22 +883,22 @@ function EstimateSheet({
                     <span className="estimate-currency">{item.currency}</span>
                   )}
                 </span>
-                <button type="button" className="ghost icon-button" aria-label="Remove" onClick={() => setItems(items.filter((x) => x.id !== item.id))}>
+                <button type="button" className="ghost icon-button" aria-label={t('Remove')} onClick={() => setItems(items.filter((x) => x.id !== item.id))}>
                   <Icon name="trash" size={18} />
                 </button>
               </div>
             ))}
             <button type="button" className="link estimate-add" onClick={() => setItems([...items, newItem()])}>
-              <Icon name="plus" size={14} /> Add
+              <Icon name="plus" size={14} /> {t('Add')}
             </button>
           </div>
         </div>
         <div className="row sheet-actions">
           <button type="submit" className="primary" disabled={!valid}>
-            Save
+            {t('Save')}
           </button>
           <button type="button" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       </form>

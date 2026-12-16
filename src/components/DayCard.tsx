@@ -6,6 +6,7 @@ import { formatDistance, formatDuration } from '../format'
 import { href } from '../router'
 import { MoneyTotals } from './BudgetView'
 import { CityTag } from './TripLayout'
+import { t, tn } from '../i18n/t'
 
 interface Props {
   trip: Trip
@@ -38,27 +39,28 @@ export function DayCard({ trip, day, number, city, places, travelMinutes, walkin
 
   return (
     <a className={`day-card${places.length === 0 ? ' empty' : ''}`} href={href({ page: 'day', tripId: trip.id, dayId: day.id })}>
+      {/* Only the month known: "Day / 3 / Jan", no weekday or date. */}
       <span className="date-badge" aria-hidden="true">
-        <span className="date-badge-weekday">{weekday}</span>
-        <span className="date-badge-day">{dayOfMonth}</span>
+        <span className="date-badge-weekday">{trip.monthOnly ? t('Day') : weekday}</span>
+        <span className="date-badge-day">{trip.monthOnly ? number : dayOfMonth}</span>
         <span className="date-badge-month">{month}</span>
       </span>
       <span className="day-card-body">
         <span className="day-card-kicker">
-          Day {number}
+          {t('Day')} {number}
           {city && <CityTag city={city} />}
           {holiday && (
             <span className="tag holiday-tag">
-              <Icon name="flag" size={11} /> Holiday
+              <Icon name="flag" size={11} /> {t('Holiday')}
             </span>
           )}
-          {outside && <span className="tag">outside trip dates</span>}
+          {outside && <span className="tag">{t('outside trip dates')}</span>}
         </span>
         {/* Without a title, the route itself is the title. */}
         {day.title ? (
           <span className="day-card-title">{day.title}</span>
         ) : (
-          places.length === 0 && <span className="day-card-title">Free day</span>
+          places.length === 0 && <span className="day-card-title">{t('Free day')}</span>
         )}
         {places.length > 0 ? (
           <span className={day.title ? 'day-card-route' : 'day-card-route day-card-title'}>
@@ -66,20 +68,20 @@ export function DayCard({ trip, day, number, city, places, travelMinutes, walkin
             {places.length > shown.length && ` +${places.length - shown.length}`}
           </span>
         ) : (
-          <span className="day-card-route muted">Nothing planned yet</span>
+          <span className="day-card-route muted">{t('Nothing planned yet')}</span>
         )}
         {(places.length > 0 || hasCosts) && (
           <span className="day-card-stats">
             {places.length > 0 && (
               <span>
-                {places.length} {places.length === 1 ? 'place' : 'places'}
+                {tn(places.length, '{n} place', '{n} places')}
               </span>
             )}
-            {travelMinutes > 0 && <span>{formatDuration(travelMinutes)} travel</span>}
+            {travelMinutes > 0 && <span>{t('{time} travel', { time: formatDuration(travelMinutes) })}</span>}
             {walking.meters > 0 && (
               <span>
                 {walking.estimated ? '≈ ' : ''}
-                {formatDistance(walking.meters)} on foot
+                {formatDistance(walking.meters)} {t('on foot')}
               </span>
             )}
             {hasCosts && (
@@ -89,7 +91,7 @@ export function DayCard({ trip, day, number, city, places, travelMinutes, walkin
                 {hasSpent && (
                   <span className="spent-text">
                     {hasEstimate && ' · '}
-                    <MoneyTotals totals={spent.total} trip={trip} resultOnly /> spent
+                    <MoneyTotals totals={spent.total} trip={trip} resultOnly /> {t('spent')}
                   </span>
                 )}
               </span>

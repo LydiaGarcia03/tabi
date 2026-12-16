@@ -3,23 +3,22 @@ import { useMemo, useState } from 'react'
 import { dayMoney, expensesBudget, itemsBudget, travelersOf, tripStarted } from '../budget'
 import { MoneyTotals } from '../components/BudgetView'
 import { Checklist, type PlaceToBook } from '../components/Checklist'
-import { CountriesMoney } from '../components/CountriesMoney'
 import { DayCard } from '../components/DayCard'
-import { ExportCard } from '../components/ExportCard'
 import { Icon, type IconName } from '../components/Icon'
+import { StartHere } from '../components/StartHere'
 import { StaysEditor } from '../components/StaysEditor'
 import { TripLayout } from '../components/TripLayout'
-import { formatDate } from '../dates'
+import { tripDatesText } from '../tripDates'
 import { dayRoute } from '../db/baseStops'
 import { db } from '../db/db'
 import { dayWalking, legKey } from '../db/legs'
 import type { Trip } from '../db/model'
 import { cityLabel } from '../db/stays'
-import { deleteTrip, orderPlaces, updateTrip } from '../db/trips'
+import { orderPlaces, updateTrip } from '../db/trips'
 import { useRefreshStalePlaces } from '../places/refresh'
 import { expenseNeedsBooking } from '../planning/journeys'
 import { dayRides, passCoverage } from '../planning/railPasses'
-import { href, navigate } from '../router'
+import { href } from '../router'
 import { useDraft } from '../useDraft'
 import { useOnline } from '../useOnline'
 import { DaysTitle } from '../components/DaysTitle'
@@ -27,14 +26,18 @@ import { useTripHolidays } from '../holidays/holidays'
 import { TimeOffCard, TimeOffLine } from '../components/TimeOff'
 import { useTimeOff } from '../planning/useTimeOff'
 import { vacationDaysOf, vacationPeriods } from '../planning/timeOff'
-type OverviewView = 'days' | 'cities' | 'checklist' | 'more'
+import { t, tn } from '../i18n/t'
+type OverviewView = 'days' | 'cities' | 'checklist' | 'notes'
 
-/** Phones: the itinerary page's tabs (User's choice A from a mock, 2026-10-27). */
+/**
+ * Phones: the itinerary page's tabs (User's choice A from a mock, 2026-10-27). The last one was "More" (notes,
+ * export, trip settings) until those moved to the Settings section (User, 2026-12-15): now just the notes.
+ */
 const VIEWS: { id: OverviewView; label: string; icon: IconName }[] = [
-  { id: 'days', label: 'Days', icon: 'calendar' },
-  { id: 'cities', label: 'Cities', icon: 'pin' },
-  { id: 'checklist', label: 'Checklist', icon: 'check' },
-  { id: 'more', label: 'More', icon: 'more' },
+  { id: 'days', label: t('Days'), icon: 'calendar' },
+  { id: 'cities', label: t('Cities'), icon: 'pin' },
+  { id: 'checklist', label: t('Checklist'), icon: 'check' },
+  { id: 'notes', label: t('Notes'), icon: 'note' },
 ]
 
 export function TripPage({ tripId }: { tripId: string }) {
@@ -99,14 +102,14 @@ export function TripPage({ tripId }: { tripId: string }) {
 
       {/* Phones only: the days and the rest of the plan as a segmented control (User's choice B1 from a mock: unlike the
           bottom bar, which changes page); no title, the top bar has the trip's name and dates. */}
-      <div className="overview-tabs overview-switch" role="tablist" aria-label="View">
+      <div className="overview-tabs overview-switch" role="tablist" aria-label={t('View')}>
         {VIEWS.map((v) => (
           <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => setView(v.id)}>
-            <Icon name={v.icon} size={15} weight={v.icon === 'more' ? 3.4 : undefined} />
+            <Icon name={v.icon} size={15} />
             <span className="overview-tab-label">
               {v.label}
               {v.id === 'checklist' && toBookCount > 0 && (
-                <span className="overview-tab-count" aria-label={`${toBookCount} to book`}>
+                <span className="overview-tab-count" aria-label={t('{n} to book', { n: toBookCount })}>
                   {toBookCount}
                 </span>
               )}
@@ -115,10 +118,14 @@ export function TripPage({ tripId }: { tripId: string }) {
         ))}
       </div>
 
+      {/* A new trip's first steps; on phones only on the Days tab. */}
+      {view === 'days' && <StartHere trip={trip} stays={stays} days={days} hotels={(options ?? []).filter((o) => o.kind === 'hotel')} />}
+
       <div className={`overview-grid show-${view}`}>
         <section className="section overview-days">
           {/* Phones only (P3's phone version). */}
-          <TimeOffLine trip={trip} expenses={expenses ?? []} />
+          {/* Time off needs real dates (not with only the month). */}
+          {!trip.monthOnly && <TimeOffLine trip={trip} expenses={expenses ?? []} />}
           <DaysTitle holidays={holidays} />
           <ol className="day-cards">
             {days.map((day, i) => {
@@ -158,15 +165,15 @@ export function TripPage({ tripId }: { tripId: string }) {
           {/* Not on phones: there the bottom bar has Budget. */}
           <a className="card budget-link" href={href({ page: 'budget', tripId: trip.id })}>
             <span className="row between">
-              <strong>Trip budget</strong>
+              <strong>{t('Trip budget')}</strong>
               <Icon name="forward" size={16} />
             </span>
             <MoneyTotals totals={overview.total.total} trip={trip} />
-            <span className="muted small">Needed for the trip: booked ahead + estimated</span>
+            <span className="muted small">{t('Needed for the trip: booked ahead + estimated')}</span>
           </a>
 
           {/* Not on phones: there it is a line above the days (TimeOffLine). */}
-          <TimeOffCard trip={trip} expenses={expenses ?? []} />
+          {!trip.monthOnly && <TimeOffCard trip={trip} expenses={expenses ?? []} />}
 
           <div className="overview-part" data-tab="checklist">
           <Checklist
@@ -180,15 +187,8 @@ export function TripPage({ tripId }: { tripId: string }) {
             expenses={expenses?.filter((e) => !e.dayId) ?? []}
           />
           </div>
-          <div className="overview-part" data-tab="more">
+          <div className="overview-part" data-tab="notes">
           <TripNotes key={trip.id} trip={trip} />
-          <ExportCard tripId={trip.id} />
-
-          <details className="card disclosure">
-            <summary>Trip settings</summary>
-            <TripSettings key={trip.id} trip={trip} />
-            <DeleteTrip trip={trip} />
-          </details>
           </div>
         </div>
       </div>
@@ -200,23 +200,12 @@ function TripHeader({ trip, dayCount, vacation }: { trip: Trip; dayCount: number
   const [name, setName] = useDraft(trip.name, (value) => updateTrip(trip.id, { name: value.trim() || trip.name }))
   return (
     <header className="hero trip-hero">
-      <input className="hero-title" value={name} onChange={(e) => setName(e.target.value)} aria-label="Trip name" />
+      <input className="hero-title" value={name} onChange={(e) => setName(e.target.value)} aria-label={t('Trip name')} />
       <p className="hero-meta">
-        <Icon name="calendar" size={16} /> {formatDate(trip.startDate)} – {formatDate(trip.endDate)} · {dayCount}{' '}
-        {dayCount === 1 ? 'day' : 'days'}
-        {vacation != null && ` · ${vacation} vacation ${vacation === 1 ? 'day' : 'days'}`}
+        <Icon name="calendar" size={16} /> {tripDatesText(trip)} · {tn(dayCount, '{n} day', '{n} days')}
+        {vacation != null && !trip.monthOnly && ` · ${tn(vacation, '{n} vacation day', '{n} vacation days')}`}
       </p>
     </header>
-  )
-}
-
-function TripName({ trip }: { trip: Trip }) {
-  const [name, setName] = useDraft(trip.name, (value) => updateTrip(trip.id, { name: value.trim() || trip.name }))
-  return (
-    <label>
-      Name
-      <input value={name} onChange={(e) => setName(e.target.value)} />
-    </label>
   )
 }
 
@@ -224,107 +213,23 @@ function TripNotes({ trip }: { trip: Trip }) {
   const [notes, setNotes] = useDraft(trip.notes ?? '', (value) => updateTrip(trip.id, { notes: value || undefined }))
   return (
     <section className="card">
-      <h2>Notes</h2>
+      <h2>{t('Notes')}</h2>
       <textarea
         rows={5}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="Tips, flight time simulations, best area to stay…"
-        aria-label="Trip notes"
+        placeholder={t('Tips, flight time simulations, best area to stay…')}
+        aria-label={t('Trip notes')}
       />
     </section>
-  )
-}
-
-function TripSettings({ trip }: { trip: Trip }) {
-  const [travelers, setTravelers] = useDraft(trip.travelers != null ? String(trip.travelers) : '', (value) => {
-    const number = Number(value)
-    if (value.trim() === '') void updateTrip(trip.id, { travelers: undefined })
-    else if (Number.isInteger(number) && number >= 1) void updateTrip(trip.id, { travelers: number })
-  })
-
-  return (
-    <div className="settings-grid">
-      {/* Phones show no title to edit, so the name is here too. */}
-      <TripName trip={trip} />
-      <div className="field-row">
-        <label>
-          Start
-          <input
-            type="date"
-            value={trip.startDate}
-            max={trip.endDate}
-            onChange={(e) => e.target.value && updateTrip(trip.id, { startDate: e.target.value })}
-          />
-        </label>
-        <label>
-          End
-          <input
-            type="date"
-            value={trip.endDate}
-            min={trip.startDate}
-            onChange={(e) => e.target.value && updateTrip(trip.id, { endDate: e.target.value })}
-          />
-        </label>
-      </div>
-      <p className="muted small">Changing dates adds the new days. Days outside the dates are removed only if empty.</p>
-      <label>
-        Travelers
-        <input
-          type="number"
-          min="1"
-          step="1"
-          inputMode="numeric"
-          placeholder="1"
-          value={travelers}
-          onChange={(e) => setTravelers(e.target.value)}
-        />
-      </label>
-      <p className="muted small">
-        Tickets, meals and fares are per person: the budget counts them for everyone, unless a place says fewer people go.
-      </p>
-      <CountriesMoney trip={trip} />
-    </div>
-  )
-}
-
-function DeleteTrip({ trip }: { trip: Trip }) {
-  const [confirming, setConfirming] = useState(false)
-  return (
-    <div className="danger-zone">
-      {confirming ? (
-        <>
-          <p>Delete “{trip.name}” with all its days, places, routes, options and expenses? This cannot be undone.</p>
-          <div className="row">
-            <button
-              type="button"
-              className="danger"
-              onClick={async () => {
-                await deleteTrip(trip.id)
-                navigate({ page: 'trips' })
-              }}
-            >
-              Delete trip
-            </button>
-            <button type="button" onClick={() => setConfirming(false)}>
-              Cancel
-            </button>
-          </div>
-        </>
-      ) : (
-        <button type="button" className="danger-outline" onClick={() => setConfirming(true)}>
-          Delete trip…
-        </button>
-      )}
-    </div>
   )
 }
 
 export function NotFound() {
   return (
     <section className="card">
-      <p>Not found. It may have been deleted.</p>
-      <a href={href({ page: 'trips' })}>← All trips</a>
+      <p>{t('Not found. It may have been deleted.')}</p>
+      <a href={href({ page: 'trips' })}>{t('← All trips')}</a>
     </section>
   )
 }

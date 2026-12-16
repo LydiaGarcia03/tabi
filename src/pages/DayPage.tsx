@@ -44,6 +44,7 @@ import { useOnline } from '../useOnline'
 import { currencyChoices } from '../money/currencies'
 import { useReorder } from '../useReorder'
 import { NotFound } from './TripPage'
+import { t, tn } from '../i18n/t'
 
 // MapLibre is big: loaded only when the offline map is used (and precached for offline).
 const OfflineMapPanel = lazy(() => import('../components/OfflineMap').then((m) => ({ default: m.OfflineMapPanel })))
@@ -178,13 +179,13 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
 
   return (
     <TripLayout trip={trip} active={{ dayId: day.id }}>
-      <DayStrip tripId={tripId} days={days} currentId={day.id} />
+      <DayStrip tripId={tripId} days={days} currentId={day.id} monthOnly={trip.monthOnly} />
 
       <PassCoverageContext.Provider value={passCovered}>
       <div className="day-layout">
         <div className={`day-map-column${mapOpen ? '' : ' map-collapsed'}`}>
           <div className="map-bar">
-            <div className="segmented map-switch" role="radiogroup" aria-label="Map">
+            <div className="segmented map-switch" role="radiogroup" aria-label={t('Map')}>
               {(['google', 'offline'] as const).map((provider) => (
                 <button
                   key={provider}
@@ -194,17 +195,17 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
                   className={mapProvider === provider ? 'active' : ''}
                   onClick={() => setMapProvider(provider)}
                 >
-                  {provider === 'google' ? 'Google map' : 'Offline map'}
+                  {provider === 'google' ? t('Google map') : t('Offline map')}
                 </button>
               ))}
             </div>
             <button type="button" className="ghost map-toggle" onClick={() => setMapOpen(!mapOpen)} aria-expanded={mapOpen}>
-              <Icon name={mapOpen ? 'up' : 'map'} /> {mapOpen ? 'Hide' : 'Show map'}
+              <Icon name={mapOpen ? 'up' : 'map'} /> {mapOpen ? t('Hide') : t('Show map')}
             </button>
           </div>
           {mapProvider === 'offline' ? (
-            <ErrorBoundary fallback={<p className="error">The offline map failed to load. Reload the page to try again.</p>}>
-              <Suspense fallback={<p className="muted small">Loading the offline map…</p>}>
+            <ErrorBoundary fallback={<p className="error">{t('The offline map failed to load. Reload the page to try again.')}</p>}>
+              <Suspense fallback={<p className="muted small">{t('Loading the offline map…')}</p>}>
                 <OfflineMapPanel
                   tripId={tripId}
                   places={places}
@@ -223,10 +224,10 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
           ) : !hasGoogleKey ? (
             <div className="card map-unavailable">
               <p>
-                The Google map and place search need your own Google Maps key: add it in{' '}
-                <a href={href({ page: 'settings' })}>Settings</a>.
+                {t('The Google map and place search need your own Google Maps key: add it in')}{' '}
+                <a href={href({ page: 'settings' })}>{t('Settings')}</a>.
               </p>
-              <p className="muted small">The offline map (OpenStreetMap) works without a key.</p>
+              <p className="muted small">{t('The offline map (OpenStreetMap) works without a key.')}</p>
             </div>
           ) : mapStatus === APILoadingStatus.FAILED || (!online && mapStatus !== APILoadingStatus.LOADED && mapStatus !== APILoadingStatus.AUTH_FAILURE) ? (
             // Only before the map exists: a map already shown is kept (unmounting
@@ -277,39 +278,39 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
             ) : (
               <div className="row between list-toolbar">
                 <span className="muted small list-facts">
-                  {places.length} places
+                  {tn(places.length, '{n} place', '{n} places')}
                   {walking.meters > 0 && (
-                    <span title={walking.estimated ? 'Some walks only have their minutes: estimated at 4.5 km/h' : undefined}>
+                    <span title={walking.estimated ? t('Some walks only have their minutes: estimated at 4.5 km/h') : undefined}>
                       {' '}
                       · {walking.estimated ? '≈ ' : ''}
-                      {formatDistance(walking.meters)} on foot
+                      {formatDistance(walking.meters)} {t('on foot')}
                     </span>
                   )}
                   {/* On phones on a line of its own, under the places and the walking (User, 2026-11-03). */}
                   {conflicts > 0 && (
                     <span className="warning list-conflicts">
                       <span className="list-conflicts-sep"> · </span>
-                      {conflicts} opening-hours {conflicts === 1 ? 'conflict' : 'conflicts'}
+                      {tn(conflicts, '{n} opening-hours conflict', '{n} opening-hours conflicts')}
                     </span>
                   )}
                 </span>
                 <button type="button" className="ghost list-optimize" onClick={() => setOptimizing(true)}>
-                  <Icon name="sparkle" /> Optimize order
+                  <Icon name="sparkle" /> {t('Optimize order')}
                 </button>
               </div>
             ))}
           <ol className={`timeline${draggingId ? ' reordering' : ''}`} ref={listRef}>
             {places.length === 0 && (
               <li className="empty-state">
-                <p>No places yet.</p>
-                <p className="muted small">Search for a place below or tap the map to add one.</p>
+                <p>{t('No places yet.')}</p>
+                <p className="muted small">{t('Search for a place below or tap the map to add one.')}</p>
               </li>
             )}
             {/* Base stops are added by the user only: at the start, between two places (in the leg) or at the end. */}
             {!draggingId && places.length > 0 && morningBase && !listedRoute[0].baseStop && (
               <li className="base-add">
                 <button type="button" className="link small" onClick={() => addBaseStop(day.id, 0, morningBase)}>
-                  <Icon name="plus" size={14} /> <Icon name={baseIcon(morningBase.base!)} size={15} /> From base
+                  <Icon name="plus" size={14} /> <Icon name={baseIcon(morningBase.base!)} size={15} /> {t('From base')}
                 </button>
               </li>
             )}
@@ -393,7 +394,7 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
             {!draggingId && places.length > 0 && nightBase && !listedRoute.at(-1)?.baseStop && (
               <li className="base-add">
                 <button type="button" className="link small" onClick={() => addBaseStop(day.id, 'end', nightBase)}>
-                  <Icon name="plus" size={14} /> <Icon name={baseIcon(nightBase.base!)} size={15} /> Back to base
+                  <Icon name="plus" size={14} /> <Icon name={baseIcon(nightBase.base!)} size={15} /> {t('Back to base')}
                 </button>
               </li>
             )}
@@ -402,7 +403,7 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
           {/* Like the end of a list in Wanderlog: add the next place right below the last one. */}
           <section className="add-place" aria-labelledby="add-place-title">
             <h2 id="add-place-title" className="section-title">
-              Add to this day
+              {t('Add to this day')}
             </h2>
             {online && hasGoogleKey && <PlaceSearch onAdd={add} region={trip.countries?.[0]} />}
             <OptionPicker
@@ -413,8 +414,8 @@ export function DayPage({ tripId, dayId, hasGoogleKey }: { tripId: string; dayId
             />
             <p className="muted small">
               {mapProvider === 'offline'
-                ? 'Or tap the map to drop a pin (tapping a shop or sight names it).'
-                : 'Or tap a place on the map to add it, or an empty spot to drop a custom pin.'}
+                ? t('Or tap the map to drop a pin (tapping a shop or sight names it).')
+                : t('Or tap a place on the map to add it, or an empty spot to drop a custom pin.')}
             </p>
           </section>
 
@@ -454,7 +455,7 @@ function BaseStopRow({
   /** The way back has a ride after 23:00 or ends after midnight (User's choice 4-B). */
   late: LateRide | null
 }) {
-  const times = [arrive && `Arrive at ${formatTime(arrive)}`, leave && `Leave at ${formatTime(leave)}`].filter(Boolean).join(' · ')
+  const times = [arrive && t('Arrive at {time}', { time: formatTime(arrive) }), leave && t('Leave at {time}', { time: formatTime(leave) })].filter(Boolean).join(' · ')
   return (
     <li className="base-stop">
       <span className="base-stop-icon" aria-hidden="true">
@@ -471,8 +472,8 @@ function BaseStopRow({
           <span className="base-stop-late small">
             <Icon name="moon" size={14} />
             {late.afterMidnight
-              ? 'After midnight: most trains have stopped. Check the last train or plan a taxi.'
-              : `Late ride (leaves ${late.leaves}): check the last train.`}
+              ? t('After midnight: most trains have stopped. Check the last train or plan a taxi.')
+              : t('Late ride (leaves {time}): check the last train.', { time: late.leaves })}
           </span>
         )}
       </span>
@@ -481,8 +482,8 @@ function BaseStopRow({
         <select
           className="compact small"
           value={stop.stayId}
-          aria-label="Which base"
-          title="Changing it removes the way there, which led to the other base"
+          aria-label={t('Which base')}
+          title={t('Changing it removes the way there, which led to the other base')}
           onChange={(e) => {
             const stay = bases.find((s) => s.id === e.target.value)
             if (stay) void setBaseStopStay(dayId, stop.id, stay)
@@ -495,7 +496,7 @@ function BaseStopRow({
           ))}
         </select>
       )}
-      <button type="button" className="ghost icon-button" aria-label={`Remove “${label}”`} title="Remove" onClick={() => removeBaseStop(dayId, stop.id)}>
+      <button type="button" className="ghost icon-button" aria-label={`Remove “${label}”`} title={t('Remove')} onClick={() => removeBaseStop(dayId, stop.id)}>
         <Icon name="close" size={16} />
       </button>
     </li>
@@ -507,7 +508,7 @@ function SunRow({ kind, minutes, between }: { kind: 'rise' | 'set'; minutes: num
   return (
     <li className={`sun-row ${kind}${between ? ' between' : ''}`}>
       <Icon name={kind === 'rise' ? 'sunrise' : 'sunset'} size={16} />
-      {kind === 'rise' ? 'Sunrise' : 'Sunset'} {clockTime(minutes)}
+      {kind === 'rise' ? t('Sunrise') : t('Sunset')} {clockTime(minutes)}
       <span className="sun-row-line" aria-hidden="true" />
     </li>
   )
@@ -548,15 +549,15 @@ function DayHeader({
   const [title, setTitle] = useDraft(day.title, (value) => updateDay(day.id, { title: value.trim() }))
   const [shared, setShared] = useState('')
   const passCovered = useContext(PassCoverageContext)
-  const climate = useClimate(point, day.date, online)
+  const climate = useClimate(point, day.date, online, trip.monthOnly)
   const [climateInfo, setClimateInfo] = useState(false)
 
   async function share() {
     try {
-      const result = await shareText(`Day ${number}`, dayText(day, number, places, legs, trip, travelers, city, passCovered))
-      setShared(result === 'copied' ? 'Copied to the clipboard.' : '')
+      const result = await shareText(t('Day {n}', { n: number }), dayText(day, number, places, legs, trip, travelers, city, passCovered))
+      setShared(result === 'copied' ? t('Copied to the clipboard.') : '')
     } catch {
-      setShared('Could not share on this device.')
+      setShared(t('Could not share on this device.'))
     }
   }
 
@@ -564,25 +565,27 @@ function DayHeader({
     <header className="hero day-hero">
       <div className="day-hero-top">
         <p className="hero-kicker">
-          Day {number} · {formatDay(day.date)}
+          {t('Day')} {number}
+          {/* Only the month known: no date yet. */}
+          {!trip.monthOnly && ` · ${formatDay(day.date)}`}
           {city && <CityTag city={city} />}
-          {hotelChange && <span className="tag hotel-change">Hotel change</span>}
+          {hotelChange && <span className="tag hotel-change">{t('Hotel change')}</span>}
         </p>
         <span className="row day-hero-actions">
-          <button type="button" className="ghost icon-button" onClick={share} aria-label="Share this day" title="Share">
+          <button type="button" className="ghost icon-button" onClick={share} aria-label={t('Share this day')} title={t('Share')}>
             <Icon name="share" />
           </button>
-          <button type="button" className="ghost icon-button" onClick={() => window.print()} aria-label="Print this day" title="Print">
+          <button type="button" className="ghost icon-button" onClick={() => window.print()} aria-label={t('Print this day')} title={t('Print')}>
             <Icon name="print" />
           </button>
           {/* Phones have the day strip above; arrows only where there is room. */}
           {prevHref && (
-            <a className="icon-button day-arrow" href={prevHref} aria-label="Previous day" title="Previous day">
+            <a className="icon-button day-arrow" href={prevHref} aria-label={t('Previous day')} title={t('Previous day')}>
               <Icon name="back" />
             </a>
           )}
           {nextHref && (
-            <a className="icon-button day-arrow" href={nextHref} aria-label="Next day" title="Next day">
+            <a className="icon-button day-arrow" href={nextHref} aria-label={t('Next day')} title={t('Next day')}>
               <Icon name="forward" />
             </a>
           )}
@@ -592,8 +595,8 @@ function DayHeader({
         className="hero-title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Add a title (e.g. Asakusa and Ueno)"
-        aria-label="Day title"
+        placeholder={t('Add a title (e.g. Asakusa and Ueno)')}
+        aria-label={t('Day title')}
       />
       {holidays.map((h) => (
         // "Showa Day · National holiday", with an "i" about the busy week it falls in (Golden Week…).
@@ -602,7 +605,7 @@ function DayHeader({
           <span>
             <strong>{h.name}</strong> · {holidayKind(h, trip)}
           </span>
-          {h.note && <InfoTip label="About this holiday week">{h.note}</InfoTip>}
+          {h.note && <InfoTip label={t('About this holiday week')}>{h.note}</InfoTip>}
         </p>
       ))}
       {climate && (
@@ -610,21 +613,21 @@ function DayHeader({
         <button
           type="button"
           className="day-weather"
-          title="Usual weather on this date: average of the last 10 years"
+          title={t('Usual weather on this date: average of the last 10 years')}
           aria-expanded={climateInfo}
           onClick={() => {
             if (matchMedia('(hover: none)').matches) setClimateInfo(!climateInfo)
           }}
         >
-          <span title="Usual low and high">
+          <span title={t('Usual low and high')}>
             <Icon name="thermometer" size={13} /> {climate.min}–{climate.max} °C
           </span>
-          <span title="Chance of rain">
+          <span title={t('Chance of rain')}>
             <Icon name="drop" size={13} /> {climate.rain}%
           </span>
         </button>
       )}
-      {climateInfo && <p className="muted small day-weather-info">Usual low and high, and chance of rain on this date: average of the last 10 years.</p>}
+      {climateInfo && <p className="muted small day-weather-info">{trip.monthOnly ? t('Usual low and high, and chance of rain in this month: average of the last 10 years.') : t('Usual low and high, and chance of rain on this date: average of the last 10 years.')}</p>}
       {shared && <p className="muted small">{shared}</p>}
     </header>
   )
@@ -635,13 +638,13 @@ function MapUnavailable({ online }: { online: boolean }) {
     <div className="card map-unavailable">
       <p>
         {online
-          ? 'The map could not load. Reload the page to try again.'
-          : 'No internet: the map is not available. Your places, routes and notes below are saved on this device.'}
+          ? t('The map could not load. Reload the page to try again.')
+          : t('No internet: the map is not available. Your places, routes and notes below are saved on this device.')}
       </p>
-      <p className="muted small">For a map without internet, export this day to Organic Maps (below).</p>
+      <p className="muted small">{t('For a map without internet, export this day to Organic Maps (below).')}</p>
       {online && (
         <button type="button" onClick={() => location.reload()}>
-          Reload
+          {t('Reload')}
         </button>
       )}
     </div>
@@ -671,7 +674,7 @@ function PendingAddCard({
         if (!place) throw new Error('This place has no location.')
         await onAdd(place)
       } else {
-        await onAdd({ name: name.trim() || 'Custom pin', lat: pending.lat, lng: pending.lng })
+        await onAdd({ name: name.trim() || t('Custom pin'), lat: pending.lat, lng: pending.lng })
       }
       onClose()
     } catch (err) {
@@ -683,20 +686,20 @@ function PendingAddCard({
   return (
     <div className="card pending-add">
       {pending.kind === 'google' ? (
-        <p>Add the place you tapped (+ on the map) to this day?</p>
+        <p>{t('Add the place you tapped (+ on the map) to this day?')}</p>
       ) : (
         <label>
-          Add a pin at the + on the map
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" autoFocus />
+          {t('Add a pin at the + on the map')}
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} autoFocus />
         </label>
       )}
       {error && <p className="error">{error}</p>}
       <div className="row">
         <button type="button" className="primary" disabled={busy} onClick={confirm}>
-          {busy ? 'Adding…' : 'Add'}
+          {busy ? t('Adding…') : t('Add')}
         </button>
         <button type="button" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>

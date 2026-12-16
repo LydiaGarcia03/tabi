@@ -1,4 +1,5 @@
 import { CITY_HUES } from '../cityColors'
+import { t } from '../i18n/t'
 
 /**
  * A city's color, like the line color picker (User's choice 4 from a mock, 2026-11-02): the automatic color
@@ -15,13 +16,13 @@ export function CityColorPicker({
   onChange: (hue: number | undefined) => void
 }) {
   return (
-    <div className="line-colors city-colors" role="radiogroup" aria-label="City color">
+    <div className="line-colors city-colors" role="radiogroup" aria-label={t('City color')}>
       <button
         type="button"
         role="radio"
         aria-checked={hue == null || hue === autoHue}
-        aria-label="Automatic color"
-        title="Automatic"
+        aria-label={t('Automatic color')}
+        title={t('Automatic')}
         className="line-color city-color"
         style={{ ['--hue' as string]: autoHue }}
         onClick={() => onChange(undefined)}

@@ -15,6 +15,7 @@ import { offlineStyle, registerOfflineProtocol } from '../offlineMap/style'
 import { useTripMapDownload } from '../offlineMap/useTripMapDownload'
 import type { LatLng } from '../routing/types'
 import { useIsDark } from '../theme'
+import { t, tn } from '../i18n/t'
 
 type Base = StayBase & { city: string }
 
@@ -71,21 +72,21 @@ export function OfflineMapPanel({ tripId, places, bases = [], compact, ...mapPro
       {progress ? (
         <div className="offline-progress">
           <span className="small">
-            Downloading the map… {progress.done} / {progress.total} tiles ({(progress.bytes / 1024 / 1024).toFixed(1)} MB)
+            {t('Downloading the map…')} {t('{done} / {total} tiles ({mb} MB)', { done: progress.done, total: progress.total, mb: (progress.bytes / 1024 / 1024).toFixed(1) })}
           </span>
           <span className="progress">
             <span style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%` }} />
           </span>
           <button type="button" onClick={cancel}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       ) : (
         <button type="button" className={area ? '' : 'primary'} disabled={!online || !estimate} onClick={download}>
-          {area ? 'Update the offline map' : 'Download the offline map for this trip'}
+          {area ? t('Update the offline map') : t('Download the offline map for this trip')}
         </button>
       )}
-      {!online && <span className="muted small"> (needs internet)</span>}
+      {!online && <span className="muted small"> {t('(needs internet)')}</span>}
       {error && <p className="error small">{error}</p>}
     </>
   )
@@ -94,12 +95,11 @@ export function OfflineMapPanel({ tripId, places, bases = [], compact, ...mapPro
     return (
       <div className="card offline-map-setup">
         <p>
-          <strong>Offline map (OpenStreetMap)</strong>
+          <strong>{t('Offline map (OpenStreetMap)')}</strong>
         </p>
         <p className="muted small">
-          Download it once with internet: the area around every place and city base of this trip
-          {estimate ? ` (about ${estimate.tiles.length} map tiles, up to 50 MB)` : ''} is saved on this device and then works
-          without internet. Free, from OpenFreeMap.
+          {t('Download it once with internet: the area around every place and city base of this trip')}
+          {estimate ? ` ${t('(about {n} map tiles, up to 50 MB)', { n: estimate.tiles.length })}` : ''} {t('is saved on this device and then works without internet. Free, from OpenFreeMap.')}
         </p>
         {downloader}
       </div>
@@ -121,7 +121,7 @@ export function OfflineMapPanel({ tripId, places, bases = [], compact, ...mapPro
       <>
         <OfflineDayMap places={shown} bases={bases} {...mapProps} />
         {outside.length > 0 && (
-          <p className="warning small">Part of the way is outside the downloaded map: update it on a day's page.</p>
+          <p className="warning small">{t('Part of the way is outside the downloaded map: update it on a day\'s page.')}</p>
         )}
       </>
     )
@@ -132,33 +132,32 @@ export function OfflineMapPanel({ tripId, places, bases = [], compact, ...mapPro
       <OfflineDayMap places={shown} bases={bases} {...mapProps} />
       <div className="offline-map-status small">
         {matches === null ? (
-          <span className="muted">Looking up the places in OpenStreetMap…</span>
+          <span className="muted">{t('Looking up the places in OpenStreetMap…')}</span>
         ) : (
           googleCount > 0 && (
             <span>
-              {googleCount - fromGoogle.length} of {googleCount} places found in OpenStreetMap
+              {t('{n} of {m} places found in OpenStreetMap', { n: googleCount - fromGoogle.length, m: googleCount })}
               {fromGoogle.length > 0 && (
                 <span className="muted">
                   {' '}
-                  · shown at Google's position (dashed): {fromGoogle.map((p) => p.name).join(', ')}
+                  {t('· shown at Google\'s position (dashed):')} {fromGoogle.map((p) => p.name).join(', ')}
                 </span>
               )}
             </span>
           )
         )}
         {outside.length > 0 && (
-          <span className="warning"> · {outside.length === 1 ? '1 place is' : `${outside.length} places are`} outside the downloaded map: update it.</span>
+          <span className="warning"> · {tn(outside.length, '{n} place is outside the downloaded map: update it.', '{n} places are outside the downloaded map: update it.')}</span>
         )}
         <details className="offline-map-manage">
-          <summary>Offline map: {(area.bytes / 1024 / 1024).toFixed(1)} MB, {formatAge(area.downloadedAt)}</summary>
+          <summary>{t('Offline map: {mb} MB, {age}', { mb: (area.bytes / 1024 / 1024).toFixed(1), age: formatAge(area.downloadedAt) })}</summary>
           <p className="muted small">
-            Update it after adding places in new areas. The map shows detail up to street level around your places and
-            cities; elsewhere it gets coarser.
+            {t('Update it after adding places in new areas. The map shows detail up to street level around your places and cities; elsewhere it gets coarser.')}
           </p>
           <div className="row wrap">
             {downloader}
             <button type="button" className="danger-outline" disabled={!!progress} onClick={() => void deleteTripMap(tripId)}>
-              Delete it from this device
+              {t('Delete it from this device')}
             </button>
           </div>
         </details>
@@ -169,7 +168,7 @@ export function OfflineMapPanel({ tripId, places, bases = [], compact, ...mapPro
 
 function formatAge(iso: string): string {
   const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)
-  return days === 0 ? 'downloaded today' : `downloaded ${days} ${days === 1 ? 'day' : 'days'} ago`
+  return days === 0 ? t('downloaded today') : tn(days, 'downloaded {n} day ago', 'downloaded {n} days ago')
 }
 
 const LEGS_SOURCE = 'tabi-legs'
@@ -282,7 +281,7 @@ function OfflineDayMap({
       // Selected: bigger, thick ring in the walking blue; dashed when the position came from Google.
       el.innerHTML = placePinSvg(String(i + 1), { selected: place.id === selectedPlaceId, dashed: place.source === 'google' })
       el.title =
-        place.source === 'google' ? `${place.name} (position from Google: not found in OpenStreetMap)` : place.osmName ? `${place.name} · ${place.osmName}` : place.name
+        place.source === 'google' ? t('{name} (position from Google: not found in OpenStreetMap)', { name: place.name }) : place.osmName ? `${place.name} · ${place.osmName}` : place.name
       el.addEventListener('click', (e) => {
         e.stopPropagation() // Not a tap on the map.
         handlers.current.onSelectPlace(place.id)
@@ -296,7 +295,7 @@ function OfflineDayMap({
       const el = document.createElement('span')
       el.className = 'base-pin'
       el.innerHTML = baseMarkerSvg(base)
-      el.title = `Base in ${base.city}: ${base.name}`
+      el.title = t('Base in {city}: {name}', { city: base.city, name: base.name })
       return new maplibregl.Marker({ element: el }).setLngLat([base.lng, base.lat]).addTo(map)
     })
     return () => [...markers, ...baseMarkers].forEach((m) => m.remove())
@@ -357,7 +356,7 @@ function OfflineDayMap({
     source.setData({ type: 'FeatureCollection', features: [line([you.position, you.target], {})] })
     const el = document.createElement('span')
     el.className = 'you-dot'
-    el.title = 'You'
+    el.title = t('You')
     const marker = new maplibregl.Marker({ element: el }).setLngLat([you.position.lng, you.position.lat]).addTo(map)
     return () => {
       marker.remove()
@@ -372,7 +371,7 @@ function OfflineDayMap({
     if (!map || !pending) return
     const el = document.createElement('span')
     el.className = 'map-pin pending-pin'
-    el.title = 'The spot you tapped'
+    el.title = t('The spot you tapped')
     el.innerHTML = placePinSvg('+', { selected: true })
     const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([pending.lng, pending.lat]).addTo(map)
     return () => {
@@ -401,13 +400,13 @@ function OfflineDayMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, fitKey])
 
-  if (missing) return <p className="error">The offline map files are missing: update the offline map.</p>
+  if (missing) return <p className="error">{t('The offline map files are missing: update the offline map.')}</p>
   return (
     <div className="offline-map-frame">
       <div ref={container} className="day-map offline-day-map" />
       {!map && (
         <div className="offline-map-loading" role="status">
-          <span className="spinner" aria-hidden="true" /> Loading the map…
+          <span className="spinner" aria-hidden="true" /> {t('Loading the map…')}
         </div>
       )}
     </div>

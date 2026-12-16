@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getApiKey, setApiKey, storedApiKey } from './settings'
 import { syncNow } from './sync/sync'
+import { t } from './i18n/t'
 
 /**
  * The user's own API keys. None is in the published build (the site is public,
@@ -13,10 +14,9 @@ export function SettingsPanel() {
 
   return (
     <section className="card">
-      <h2>Your API keys</h2>
+      <h2>{t('Your API keys')}</h2>
       <p className="muted small">
-        Stored on this device, and in your Google Drive when you are signed in (Account &amp; sync), so your other devices
-        get them too. Never sent anywhere else except Google and RapidAPI.
+        {t('Stored on this device, and in your Google Drive when you are signed in (Account & sync), so your other devices get them too. Never sent anywhere else except Google and RapidAPI.')}
       </p>
       <form
         onSubmit={(e) => {
@@ -31,7 +31,7 @@ export function SettingsPanel() {
         }}
       >
         <label>
-          Google Maps API key
+          {t('Google Maps API key')}
           <input
             type="password"
             autoComplete="off"
@@ -43,11 +43,10 @@ export function SettingsPanel() {
           />
         </label>
         <p className="muted small">
-          For the map, place search, walking and car routes. Create it in Google Cloud with Maps JavaScript API, Places API
-          (New) and Routes API, restricted to <code>{location.origin}/*</code>.
+          {t('For the map, place search, walking and car routes. Create it in Google Cloud with Maps JavaScript API, Places API (New) and Routes API, restricted to')} <code>{location.origin}/*</code>.
         </p>
         <label>
-          RapidAPI key (NAVITIME)
+          {t('RapidAPI key (NAVITIME)')}
           <input
             type="password"
             autoComplete="off"
@@ -58,8 +57,8 @@ export function SettingsPanel() {
             }}
           />
         </label>
-        <p className="muted small">For public transport routes in Japan.</p>
-        <button type="submit">Save</button> {saved && <span className="muted small">Saved.</span>}
+        <p className="muted small">{t('For public transport routes in Japan.')}</p>
+        <button type="submit">{t('Save')}</button> {saved && <span className="muted small">{t('Saved.')}</span>}
       </form>
     </section>
   )

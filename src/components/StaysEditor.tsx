@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n/language'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useId, useState, type FormEvent } from 'react'
 import { optionPhotos } from '../db/photos'
@@ -18,6 +19,7 @@ import { HotelOptionSelect } from './HotelOptionSelect'
 import { Icon, type IconName } from './Icon'
 import { LocateSearch } from './LocateSearch'
 import { Sheet } from './Sheet'
+import { t, tn } from '../i18n/t'
 
 /** What is open in the sheet: a city to edit, a new city, or a way to get somewhere. */
 type Editing =
@@ -80,15 +82,15 @@ export function StaysEditor({
   return (
     <section className="card">
       <header className="row between">
-        <h2>Cities</h2>
+        <h2>{t('Cities')}</h2>
         {cities.length > 0 && (
           <span className="muted small">
-            {cities.length} {cities.length === 1 ? 'city' : 'cities'} · {nightsTotal} {nightsTotal === 1 ? 'night' : 'nights'}
+            {tn(cities.length, '{n} city', '{n} cities')} · {tn(nightsTotal, '{n} night', '{n} nights')}
           </span>
         )}
       </header>
       {sorted.length === 0 && (
-        <p className="muted small">Split the trip by city (e.g. Osaka 30 Mar – 1 Apr): days show their city, and hotel options get their total for the stay.</p>
+        <p className="muted small">{t('Split the trip by city (e.g. Osaka 30 Mar – 1 Apr): days show their city, and hotel options get their total for the stay.')}</p>
       )}
 
       {sorted.length > 0 && (
@@ -122,11 +124,11 @@ export function StaysEditor({
       )}
 
       <button type="button" onClick={() => setEditing({ city: 'new' })}>
-        + Add city
+        {t('+ Add city')}
       </button>
 
       {editing && 'city' in editing && (
-        <Sheet title={editing.city === 'new' ? 'New city' : `Edit ${editing.city.city}`} onClose={close}>
+        <Sheet title={editing.city === 'new' ? t('New city') : `Edit ${editing.city.city}`} onClose={close}>
           <StayForm
             trip={trip}
             stay={editing.city === 'new' ? undefined : editing.city}
@@ -159,8 +161,8 @@ function JourneyOptionDetails({ trip, option, booked, onClose }: { trip: Trip; o
 }
 
 function legLabel({ from, to, roundTrip }: { from?: Stay; to?: Stay; roundTrip?: boolean }): string {
-  if (!from) return `Getting to ${to!.city}`
-  if (!to) return `Going home from ${from.city}`
+  if (!from) return t('Getting to {city}', { city: to!.city })
+  if (!to) return t('Going home from {city}', { city: from.city })
   return roundTrip ? `${from.city} ⇄ ${to.city}` : `${from.city} → ${to.city}`
 }
 
@@ -172,15 +174,15 @@ function dateRange({ startDate, endDate }: Pick<Stay, 'startDate' | 'endDate'>):
 /** "5–9 Apr", or "30 Mar – 2 Apr" across months. */
 function shortRange(startDate: string, endDate: string): string {
   const [from, to] = [new Date(`${startDate}T12:00`), new Date(`${endDate}T12:00`)]
-  const month = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short' })
+  const month = (d: Date) => d.toLocaleDateString(LOCALE, { month: 'short' }).replace(/\.$/, '')
   return month(from) === month(to)
     ? `${from.getDate()}–${to.getDate()} ${month(to)}`
     : `${from.getDate()} ${month(from)} – ${to.getDate()} ${month(to)}`
 }
 
-const nightsText = (nights: number) => `${nights} ${nights === 1 ? 'night' : 'nights'}`
+const nightsText = (nights: number) => tn(nights, '{n} night', '{n} nights')
 
-const BASE_LABEL: Record<NonNullable<StayBase['kind']>, string> = { hotel: 'Hotel', station: 'Station', other: 'Base' }
+const BASE_LABEL: Record<NonNullable<StayBase['kind']>, string> = { hotel: t('Hotel'), station: t('Station'), other: t('Base') }
 
 function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -197,7 +199,7 @@ function BaseLine({ base }: { base?: StayBase }) {
       {BASE_LABEL[base.kind ?? 'other']}: <span className="cr-strong">{base.name}</span>
     </>
   ) : (
-    <span className="cr-faint">No base set</span>
+    <span className="cr-faint">{t('No base set')}</span>
   )
 }
 
@@ -210,7 +212,7 @@ function CityItem({ group, stays, trip, onEdit }: { group: Stay[]; stays: Stay[]
   const end = group.at(-1)!.endDate
   const hue = useCityHue(stay.city)
   const nights = cityNights(stay, trip, stays).nights
-  const note = stay.kind === 'day-trip' ? 'Day trip' : stay.kind === 'stopover' ? 'Stop on the way · no hotel' : nightsText(nights)
+  const note = stay.kind === 'day-trip' ? t('Day trip') : stay.kind === 'stopover' ? t('Stop on the way · no hotel') : nightsText(nights)
   return (
     <li className="cr-item cr-city" style={{ ['--hue' as string]: hue }}>
       <span className="cr-rail">
@@ -269,8 +271,8 @@ function plannedInDays(dayTrip: Stay, days: Day[], legs: Leg[]): PlannedWay | nu
 
 /** "Leave 05:35 · back 21:10", with what is still missing. */
 function plannedText(planned: PlannedWay): string {
-  const there = planned.there ? (planned.there.depart ? `Leave ${formatTime(planned.there.depart)}` : 'Way there planned') : 'Way there not planned'
-  const back = planned.back ? (planned.back.arrive ? `back ${formatTime(planned.back.arrive)}` : 'way back planned') : 'way back not planned'
+  const there = planned.there ? (planned.there.depart ? `Leave ${formatTime(planned.there.depart)}` : t('Way there planned')) : t('Way there not planned')
+  const back = planned.back ? (planned.back.arrive ? `back ${formatTime(planned.back.arrive)}` : t('way back planned')) : t('way back not planned')
   return `${there} · ${back}`
 }
 
@@ -301,14 +303,14 @@ function DayTripItem({
       </span>
       <div className="cr-body">
         <span className="cr-title">
-          {dayTrip.city} <span className="cr-faint">· day trip from {home.city}</span>
+          {dayTrip.city} <span className="cr-faint">· {t('day trip from {city}', { city: home.city })}</span>
         </span>
         <span className="cr-meta">
           {dateRange(dayTrip)}
           {booked.length > 0 ? (
             <>
               {' · '}
-              <span className="cr-strong">{journeyGlance(booked[0].journey!).join(' · ') || 'Transport in the itinerary'}</span>
+              <span className="cr-strong">{journeyGlance(booked[0].journey!).join(' · ') || t('Transport in the itinerary')}</span>
             </>
           ) : planned ? (
             // Planned in the day itself (e.g. trains from the hotel): the day has the details.
@@ -320,7 +322,7 @@ function DayTripItem({
             <>
               {' · '}
               <button type="button" className="cr-add inline" onClick={onAddTransport}>
-                + Transport there and back
+                {t('+ Transport there and back')}
               </button>
             </>
           )}
@@ -361,7 +363,7 @@ function RouteLeg({
       <span className="cr-rail">{edge && <span className="cr-mark" />}</span>
       <div className="cr-body">
         <span className="cr-label">
-          {!from ? 'From home' : !to ? 'Back home' : `${from.city} → ${to.city}`}
+          {!from ? t('From home') : !to ? t('Back home') : `${from.city} → ${to.city}`}
           {booked.length === 0 && considered.length > 0 && (
             <>
               {' · '}
@@ -382,7 +384,7 @@ function RouteLeg({
               <span className="cr-meta"> · {journeyGlance(e.journey!).join(' · ') || JOURNEY_LABEL[e.journey!.mode]}</span>
               {e.booked && (
                 <span className="tag in-plan booked">
-                  <Icon name="check" size={12} weight={2.6} /> Booked
+                  <Icon name="check" size={12} weight={2.6} /> {t('Booked')}
                 </span>
               )}
             </>
@@ -402,7 +404,7 @@ function RouteLeg({
       {/* Small, on the right of the leg, where the cities have their edit button. */}
       {booked.length === 0 && (
         <button type="button" className="cr-add" onClick={onAdd}>
-          + Transport
+          {t('+ Transport')}
         </button>
       )}
     </li>
@@ -439,9 +441,9 @@ function NewJourney({ trip, from, to, roundTrip, onDone }: { trip: Trip; from?: 
 }
 
 const STAY_KINDS: [StayKind, string, IconName][] = [
-  ['stay', 'Sleeping here', 'bed'],
-  ['day-trip', 'Day trip', 'return'],
-  ['stopover', 'Stop on the way', 'arrow'],
+  ['stay', t('Sleeping here'), 'bed'],
+  ['day-trip', t('Day trip'), 'return'],
+  ['stopover', t('Stop on the way'), 'arrow'],
 ]
 
 const STAY_KIND_HINT: Record<StayKind, string> = {
@@ -453,9 +455,9 @@ const STAY_KIND_HINT: Record<StayKind, string> = {
 type BaseKind = NonNullable<StayBase['kind']>
 
 const BASE_KINDS: [BaseKind, string][] = [
-  ['hotel', 'Hotel'],
-  ['station', 'Station'],
-  ['other', 'Other'],
+  ['hotel', t('Hotel')],
+  ['station', t('Station')],
+  ['other', t('Other')],
 ]
 
 /**
@@ -492,20 +494,20 @@ function BasePicker({
 
   return (
     <div className="field stay-base">
-      <span className="field-label">Base for distances</span>
+      <span className="field-label">{t('Base for distances')}</span>
       <p className="small">
         {base ? (
           <>
             <Icon name={baseIcon(base)} size={16} /> <strong>{base.name}</strong>{' '}
             <button type="button" className="link" onClick={() => onChange(undefined)}>
-              Clear
+              {t('Clear')}
             </button>
           </>
         ) : (
-          <span className="muted">Not set. Hotel and restaurant options of this city are compared by distance from it.</span>
+          <span className="muted">{t('Not set. Hotel and restaurant options of this city are compared by distance from it.')}</span>
         )}
       </p>
-      <div className="segmented" role="radiogroup" aria-label="Base type">
+      <div className="segmented" role="radiogroup" aria-label={t('Base type')}>
         {BASE_KINDS.map(([value, label]) => (
           <button key={value} type="button" role="radio" aria-checked={kind === value} className={kind === value ? 'active' : ''} onClick={() => setKind(value)}>
             <Icon name={baseIcon({ kind: value })} size={16} /> {label}
@@ -514,15 +516,15 @@ function BasePicker({
       </div>
 
       {kind === 'hotel' && (
-        <div className="base-sources" role="radiogroup" aria-label="Where the hotel comes from">
+        <div className="base-sources" role="radiogroup" aria-label={t('Where the hotel comes from')}>
           <label className="check base-source">
             <input type="radio" name={radioName} checked={source === 'option'} onChange={() => setSource('option')} />
-            From my hotel options
+            {t('From my hotel options')}
           </label>
           {source === 'option' && (
             <div className="base-source-body">
               {cityHotels.length === 0 ? (
-                <p className="muted small">No hotel options for {city || 'this city'} yet.</p>
+                <p className="muted small">{city ? t('No hotel options for {city} yet.', { city }) : t('No hotel options for this city yet.')}</p>
               ) : (
                 <HotelOptionSelect
                   tripId={tripId}
@@ -532,27 +534,26 @@ function BasePicker({
                 />
               )}
               {cityHotels.some((h) => h.lat == null) && (
-                <p className="muted small">Options without a location can't be picked: edit them in Options to find them on the map.</p>
+                <p className="muted small">{t('Options without a location can\'t be picked: edit them in Options to find them on the map.')}</p>
               )}
             </div>
           )}
           <label className="check base-source">
             <input type="radio" name={radioName} checked={source === 'search'} onChange={() => setSource('search')} />
-            Search on the map
+            {t('Search on the map')}
           </label>
           {source === 'search' && (
             <div className="base-source-body">
               <LocateSearch
                 near={city || undefined}
                 region={region}
-                placeholder="Hotel name (e.g. Super Hotel Namba)"
+                placeholder={t('Hotel name (e.g. Super Hotel Namba)')}
                 onPick={(p) => onChange({ name: p.name, lat: p.lat, lng: p.lng, kind: 'hotel' })}
               />
             </div>
           )}
           <p className="muted small">
-            With a hotel as base, restaurants and places are measured from it; hotel options aren't compared by distance
-            (pick a station for that).
+            {t('With a hotel as base, restaurants and places are measured from it; hotel options aren\'t compared by distance (pick a station for that).')}
           </p>
         </div>
       )}
@@ -563,7 +564,7 @@ function BasePicker({
           initialQuery={kind === 'station' && city ? `${city} station` : ''}
           near={city || undefined}
           region={region}
-          placeholder={kind === 'station' ? 'Station name (e.g. Shin-Osaka)' : 'Name of the place'}
+          placeholder={kind === 'station' ? t('Station name (e.g. Shin-Osaka)') : t('Name of the place')}
           onPick={(p) => onChange({ name: p.name, lat: p.lat, lng: p.lng, kind })}
         />
       )}
@@ -580,7 +581,7 @@ interface HotelPeriod {
   base?: StayBase
 }
 
-function StayForm({
+export function StayForm({
   trip,
   stay,
   stays,
@@ -659,16 +660,16 @@ function StayForm({
   return (
     <form className="expense-form" onSubmit={submit}>
       <label>
-        City
-        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Osaka" autoFocus />
+        {t('City')}
+        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('Type the city')} autoFocus />
       </label>
       <div className="field">
-        <span className="field-label">Color</span>
+        <span className="field-label">{t('Color')}</span>
         <CityColorPicker hue={hue} autoHue={autoHue} onChange={setHue} />
       </div>
       <div className="field">
-        <span className="field-label">How you'll visit it</span>
-        <div className="segmented" role="radiogroup" aria-label="How you'll visit it">
+        <span className="field-label">{t('How you\'ll visit it')}</span>
+        <div className="segmented" role="radiogroup" aria-label={t('How you\'ll visit it')}>
           {STAY_KINDS.map(([value, label, icon]) => (
             <button
               key={value}
@@ -690,21 +691,21 @@ function StayForm({
       </div>
       <div className="field-row">
         <label>
-          First day
+          {t('First day')}
           <input type="date" value={startDate} min={trip.startDate} max={trip.endDate} onChange={(e) => setStartDate(e.target.value)} />
         </label>
         <label>
-          Last day
+          {t('Last day')}
           <input type="date" value={endDate} min={startDate} max={trip.endDate} onChange={(e) => setEndDate(e.target.value)} />
         </label>
       </div>
-      {kind === 'stay' && <p className="muted small">A travel day can be the last day of one city and the first of the next.</p>}
+      {kind === 'stay' && <p className="muted small">{t('A travel day can be the last day of one city and the first of the next.')}</p>}
       {shown.length === 1 ? (
         picker(0)
       ) : (
         // Hotel changes (User's choice A from a mock, 2026-10-29): one card per hotel, each from the day you move.
         <div className="field hotel-periods">
-          <span className="field-label">Where you sleep</span>
+          <span className="field-label">{t('Where you sleep')}</span>
           {shown.map((p, i) => (
             <div key={p.id ?? `new-${i}`} className="hotel-period">
               <div className="hotel-period-head">
@@ -712,7 +713,7 @@ function StayForm({
                   <strong>{shortRange(startDate, periodEnd(0))}</strong>
                 ) : (
                   <label className="hotel-period-from">
-                    From
+                    {t('From')}
                     <input
                       type="date"
                       value={p.from}
@@ -727,8 +728,8 @@ function StayForm({
                   <button
                     type="button"
                     className="ghost icon-button"
-                    aria-label="Remove this hotel change"
-                    title="Remove"
+                    aria-label={t('Remove this hotel change')}
+                    title={t('Remove')}
                     onClick={() => setPeriods(shown.filter((_, j) => j !== i))}
                   >
                     <Icon name="close" size={16} />
@@ -738,21 +739,21 @@ function StayForm({
               {picker(i)}
             </div>
           ))}
-          {!movesValid && <p className="error small">Each move must be after the previous one, within the city's days.</p>}
+          {!movesValid && <p className="error small">{t('Each move must be after the previous one, within the city\'s days.')}</p>}
         </div>
       )}
       {kind === 'stay' && startDate < endDate && (
         <button type="button" className="link toggle-link" onClick={addMove}>
-          <span>+ Change hotel on another day</span>
-          <span className="muted small">sleep in another hotel of {city.trim() || 'this city'} from a day you choose</span>
+          <span>{t('+ Change hotel on another day')}</span>
+          <span className="muted small">{city.trim() ? t('sleep in another hotel of {city} from a day you choose', { city: city.trim() }) : t('sleep in another hotel of this city from a day you choose')}</span>
         </button>
       )}
       <div className="row wrap sheet-actions">
         <button type="submit" className="primary" disabled={!valid}>
-          Save city
+          {t('Save city')}
         </button>
         <button type="button" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </button>
         {stay && (
           <button
@@ -763,7 +764,7 @@ function StayForm({
               onDone()
             }}
           >
-            Remove
+            {t('Remove')}
           </button>
         )}
       </div>

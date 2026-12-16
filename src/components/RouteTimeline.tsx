@@ -5,6 +5,7 @@ import { lineSignName, signName, translateExit } from '../i18n/japaneseNames'
 import type { IconName } from '../iconPaths'
 import type { RouteSegment } from '../routing/types'
 import { Icon } from './Icon'
+import { t, tn } from '../i18n/t'
 
 interface End {
   name: string
@@ -99,11 +100,13 @@ function Transfer({ prev, next }: { prev: RouteSegment; next: RouteSegment }) {
         ridePrev &&
           rideNext &&
           prev.arrivalTime &&
-          `Arrive ${formatTime(prev.arrivalTime)}${prev.toCode && prev.toCode !== next.fromCode ? ` (${prev.toCode})` : ''}, change trains`,
-        leave && <ExitText key="leave" verb="Leave by" exit={leave} />,
-        ridePrev && prev.toPlatform && `Arrives on platform ${prev.toPlatform}`,
-        enter && <ExitText key="enter" verb="Enter by" exit={enter} />,
-        rideNext && next.fromPlatform && `Platform ${next.fromPlatform}`,
+          t('Arrive {time}, change trains', {
+            time: `${formatTime(prev.arrivalTime)}${prev.toCode && prev.toCode !== next.fromCode ? ` (${prev.toCode})` : ''}`,
+          }),
+        leave && <ExitText key="leave" verb={t('Leave by')} exit={leave} />,
+        ridePrev && prev.toPlatform && t('Arrives on platform {n}', { n: prev.toPlatform }),
+        enter && <ExitText key="enter" verb={t('Enter by')} exit={enter} />,
+        rideNext && next.fromPlatform && t('Platform {n}', { n: next.fromPlatform }),
       ]}
     />
   )
@@ -189,7 +192,7 @@ function WalkText({ segment }: { segment: RouteSegment }) {
   const transfer = segment.fromName != null && segment.fromName === segment.toName
   return (
     <div className="route-walk small muted">
-      <Icon name="walk" size={16} /> {transfer ? 'Change lines' : 'Walk'}
+      <Icon name="walk" size={16} /> {transfer ? t('Change lines') : t('Walk')}
       {segment.durationMinutes != null && ` ${formatDuration(segment.durationMinutes)}`}
       {segment.distanceMeters ? ` · ${formatDistance(segment.distanceMeters)}` : ''}
     </div>
@@ -200,16 +203,16 @@ function RideText({ segment, color, pass }: { segment: RouteSegment; color: stri
   const original = segment.originalNames
   const stops = stopsMade(segment)
   const facts = [
-    stops && `${stops.length + 1} stop${stops.length === 0 ? '' : 's'}`,
+    stops && tn(stops.length + 1, '{n} stop', '{n} stops'),
     segment.durationMinutes != null && formatDuration(segment.durationMinutes),
     segment.distanceMeters && !stops ? formatDistance(segment.distanceMeters) : undefined,
     // Paid by a rail pass in use: shown at the end, struck through, with the pass.
-    !pass && (segment.fare ? formatMoney(segment.fare) : fareUnknown(segment) && 'fare unknown (edit the step to add it)'),
+    !pass && (segment.fare ? formatMoney(segment.fare) : fareUnknown(segment) && t('fare unknown (edit the step to add it)')),
     segment.booking &&
       (segment.booking.kind === 'booking'
-        ? `In the itinerary${segment.booking.price ? ` · ${formatMoney(segment.booking.price)} in the trip's transport` : ''}`
-        : `From your options${segment.booking.price ? ` · ${formatMoney(segment.booking.price)}, not in the itinerary yet` : ' · not in the itinerary yet'}`),
-    segment.carHint && `Best car: ${segment.carHint.replace(/^Cars? /, '').replace(/ of the train$/, '').toLowerCase()}`,
+        ? `${t('In the itinerary')}${segment.booking.price ? ` · ${t("{amount} in the trip's transport", { amount: formatMoney(segment.booking.price) })}` : ''}`
+        : `${t('From your options')} · ${segment.booking.price ? t('{amount}, not in the itinerary yet', { amount: formatMoney(segment.booking.price) }) : t('not in the itinerary yet')}`),
+    segment.carHint && t('Best car: {cars}', { cars: segment.carHint.replace(/^Cars? /, '').replace(/ of the train$/, '').toLowerCase() }),
   ].filter(Boolean)
   return (
     <>
@@ -236,7 +239,7 @@ function RideText({ segment, color, pass }: { segment: RouteSegment; color: stri
           {segment.service && segment.headsign && ' · '}
           {segment.headsign && (
             <>
-              for <strong>{segment.headsign}</strong>
+              {t('for')} <strong>{segment.headsign}</strong>
               {original?.headsign && (
                 <span className="ja" lang="ja">
                   {' '}
@@ -253,7 +256,7 @@ function RideText({ segment, color, pass }: { segment: RouteSegment; color: stri
           {pass && (
             <>
               {facts.length > 0 && ' · '}
-              {segment.fare && <s>{formatMoney(segment.fare)}</s>} <span className="tag pass-tag">in {pass}</span>
+              {segment.fare && <s>{formatMoney(segment.fare)}</s>} <span className="tag pass-tag">{t('in {pass}', { pass })}</span>
             </>
           )}
         </div>
@@ -261,9 +264,9 @@ function RideText({ segment, color, pass }: { segment: RouteSegment; color: stri
       {segment.intermediateStops && segment.intermediateStops.length > 0 && (
         <details className="route-stations small">
           <summary className="muted">
-            Stations on the way
+            {t('Stations on the way')}
             {stops && stops.length < segment.intermediateStops.length
-              ? ` (${stops.length} stop${stops.length === 1 ? '' : 's'}, passes ${segment.intermediateStops.length - stops.length})`
+              ? ` (${tn(stops.length, '{n} stop', '{n} stops')}, ${t('passes {n}', { n: segment.intermediateStops.length - stops.length })})`
               : ` (${segment.intermediateStops.length})`}
           </summary>
           <ol>

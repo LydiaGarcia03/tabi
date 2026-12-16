@@ -18,6 +18,7 @@ import { importBackup, parseBackup, toBackupJsonWithoutImages, type PhotoRef } f
 import { API_KEY_NAMES, loadJson, saveJson, setApiKey, storedApiKey, type ApiKeyName } from '../settings'
 import * as drive from './drive'
 import { currentToken, forgetToken, GOOGLE_CLIENT_ID, requestToken, revokeToken } from './googleAuth'
+import { t } from '../i18n/t'
 
 const STATE_KEY = 'tabi.sync'
 const SETTINGS_FILE = 'settings.json'
@@ -237,7 +238,7 @@ async function syncOnce(token: string, fullCheck: boolean): Promise<void> {
     const local = localTrips.get(id)
     const remote = remoteTrips.get(id)
     const state = saved.trips[id]
-    const name = local?.name ?? remote?.appProperties?.tripName ?? 'Trip'
+    const name = local?.name ?? remote?.appProperties?.tripName ?? t('Trip')
 
     if (local && remote) {
       if (state && !fullCheck && !inConflict.has(id)) {

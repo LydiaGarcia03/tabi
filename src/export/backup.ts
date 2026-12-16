@@ -7,6 +7,7 @@ import { repairOptionLinks } from '../db/options'
 import type { OptionPhoto } from '../db/model'
 import type { TripData } from '../db/tripData'
 import { API_KEY_NAMES, type ApiKeyName } from '../settings'
+import { t } from '../i18n/t'
 
 const FORMAT = 'tabi-trip'
 /**
@@ -41,6 +42,8 @@ export interface ParsedBackup {
   photoRefs: PhotoRef[]
   /** API keys carried in the file, if any. */
   keys: BackupKeys
+  /** When the file was saved (ISO), shown before importing it. */
+  exportedAt?: string
 }
 
 export async function toBackupJson(data: TripData, keys?: BackupKeys | null): Promise<string> {
@@ -71,15 +74,15 @@ export function parseBackup(text: string): ParsedBackup {
   try {
     file = JSON.parse(text)
   } catch {
-    throw new Error('This file is not a Tabi backup (invalid JSON).')
+    throw new Error(t('This file is not a Tabi backup (invalid JSON).'))
   }
-  if (file?.format !== FORMAT) throw new Error('This file is not a Tabi trip backup.')
+  if (file?.format !== FORMAT) throw new Error(t('This file is not a Tabi trip backup.'))
   if (typeof file.version !== 'number' || file.version > VERSION) {
-    throw new Error('This backup was made by a newer version of Tabi. Reload the app to update it, then try again.')
+    throw new Error(t('This backup was made by a newer version of Tabi. Reload the app to update it, then try again.'))
   }
   const { trip, days, places, legs, expenses, stays = [], options = [], photos = [], photoRefs = [] } = file
   if (!trip?.id || ![days, places, legs, expenses, stays, options, photos, photoRefs].every(Array.isArray)) {
-    throw new Error('This backup is incomplete or damaged.')
+    throw new Error(t('This backup is incomplete or damaged.'))
   }
   const keys: BackupKeys = {}
   for (const name of API_KEY_NAMES) {
@@ -101,6 +104,7 @@ export function parseBackup(text: string): ParsedBackup {
     },
     photoRefs,
     keys,
+    exportedAt: typeof file.exportedAt === 'string' ? file.exportedAt : undefined,
   }
 }
 
@@ -147,7 +151,14 @@ function withNewIds(data: TripData): TripData {
   }
   const tripId = remap(data.trip.id)
   const now = new Date().toISOString()
-  return {
+  // What itinerary items really cost is kept by place / expense / day id (`Trip.itinerarySpent`); flight steps keep
+  // their segment ids.
+  const spentKey = (key: string) => {
+    const fares = /^fares-(.+)-([^-]+)$/.exec(key)
+    if (fares) return ids.has(fares[1]) ? `fares-${ids.get(fares[1])}-${fares[2]}` : key
+    return ids.get(key) ?? key
+  }
+  const copy = {
     trip: { ...data.trip, id: tripId, name: `${data.trip.name} (copy)`, createdAt: now, updatedAt: now },
     days: data.days.map((d) => ({
       ...d,
@@ -175,6 +186,9 @@ function withNewIds(data: TripData): TripData {
     })),
     photos: data.photos.map((p) => ({ ...p, id: remap(p.id), tripId, optionId: remap(p.optionId) })),
   }
+  const spent = data.trip.itinerarySpent
+  if (spent) copy.trip.itinerarySpent = Object.fromEntries(Object.entries(spent).map(([key, money]) => [spentKey(key), money]))
+  return copy
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {

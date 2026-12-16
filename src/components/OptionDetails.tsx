@@ -9,7 +9,7 @@ import type { Badge, Group, Scored } from '../planning/compare'
 import { faresOf, isStale } from '../planning/fares'
 import { describeWeek } from '../planning/hours'
 import { formatHours, JOURNEY_ICON, journeyCarriers } from '../planning/journeys'
-import { BOOK_AHEAD_LABEL, DAY_KINDS, PRICE_LABEL } from '../planning/optionKinds'
+import { BOOK_AHEAD_LABEL, DAY_KINDS, PRICE_LABEL, typeLabel } from '../planning/optionKinds'
 import { BaggageBreakdown } from './AirlineGuide'
 import { isFavorite } from '../db/options'
 import { Icon, type IconName } from './Icon'
@@ -17,13 +17,14 @@ import { JourneyItinerary, journeyChips, RouteChain } from './JourneyLegs'
 import { BlobImage, PhotoViewer } from './Photos'
 import { Stars } from './Stars'
 import { CityTag } from './TripLayout'
+import { t, tn } from '../i18n/t'
 
 export const BADGE_LABEL: Record<Badge, string> = {
-  best: 'Best match',
-  cheapest: 'Cheapest',
-  closest: 'Closest',
-  fastest: 'Fastest',
-  'top-rated': 'Your top',
+  best: t('Best match'),
+  cheapest: t('Cheapest'),
+  closest: t('Closest'),
+  fastest: t('Fastest'),
+  'top-rated': t('Your top'),
 }
 
 export const BADGE_ICON: Record<Badge, IconName> = {
@@ -42,10 +43,10 @@ export function ItineraryTags({ state }: { state: ItineraryState }) {
   if (!state) return null
   return (
     <>
-      <span className="tag in-plan">In the itinerary</span>
+      <span className="tag in-plan">{t('In the itinerary')}</span>
       {state === 'booked' && (
         <span className="tag in-plan booked">
-          <Icon name="check" size={12} weight={2.6} /> Booked
+          <Icon name="check" size={12} weight={2.6} /> {t('Booked')}
         </span>
       )}
     </>
@@ -94,22 +95,22 @@ export function OptionDetails({
 
       <div>
         <p className="option-details-kicker">
-          {option.category && <span className="muted small">{option.category}</span>}
+          {option.category && <span className="muted small">{typeLabel(option.category)}</span>}
           {option.city && <CityTag city={option.city} />}
           <ItineraryTags state={inPlan} />
         </p>
         <h3 className="option-details-title">
           {isFavorite(option) && (
-            <span className="status-mark favorite" title="Favorite">
+            <span className="status-mark favorite" title={t('Favorite')}>
               <Icon name="star" size={18} filled />
             </span>
           )}
           {option.status === 'chosen' && (
-            <span className="status-mark chosen" title="Chosen">
+            <span className="status-mark chosen" title={t('Chosen')}>
               <Icon name="check" size={18} weight={2.6} />
             </span>
           )}
-          {option.status === 'discarded' && <span className="muted small">Discarded · </span>}
+          {option.status === 'discarded' && <span className="muted small">{t('Discarded ·')} </span>}
           {journey ? (
             <>
               <Icon name={JOURNEY_ICON[journey.mode]} /> <RouteChain journey={journey} />
@@ -141,7 +142,7 @@ export function OptionDetails({
       <dl className="option-details-facts">
         {option.kind !== 'transport' && option.price && (
           <>
-            <dt>{option.kind === 'hotel' ? 'Per night' : DAY_KINDS.includes(option.kind) ? 'Price' : PRICE_LABEL[option.kind]}</dt>
+            <dt>{option.kind === 'hotel' ? t('Per night') : DAY_KINDS.includes(option.kind) ? t('Price') : PRICE_LABEL[option.kind]}</dt>
             <dd>
               <strong>{formatMoney(priced ? pricedTotal(priced, travelers)! : option.price)}</strong>
               {calculation && calculation !== formatMoney(option.price) && <span className="muted small"> {calculation}</span>}
@@ -150,16 +151,16 @@ export function OptionDetails({
         )}
         {option.kind === 'hotel' && item?.total && (
           <>
-            <dt>Stay total</dt>
+            <dt>{t('Stay total')}</dt>
             <dd>
               <strong>{formatMoney(item.total)}</strong>
-              {item.nights != null && <span className="muted small"> {item.nights === 1 ? '1 night' : `${item.nights} nights`}</span>}
+              {item.nights != null && <span className="muted small"> {tn(item.nights, '{n} night', '{n} nights')}</span>}
             </dd>
           </>
         )}
         {fares.length > 0 && (
           <>
-            <dt>{fares.length === 1 ? 'Fare' : 'Fares'}</dt>
+            <dt>{fares.length === 1 ? t('Fare') : t('Fares')}</dt>
             <dd>
               <ul className="option-details-fares">
                 {fares.map((f, i) => (
@@ -168,7 +169,7 @@ export function OptionDetails({
                     <span className={fares.length > 1 && i === (option.fareIndex ?? 0) ? 'strong' : ''}>
                       {[f.name, f.price && formatMoney(f.price), f.bags].filter(Boolean).join(' · ')}
                     </span>
-                    {f.seenOn && <span className="muted small"> · seen {formatDay(f.seenOn)}</span>}
+                    {f.seenOn && <span className="muted small"> · {t('seen {date}', { date: formatDay(f.seenOn) })}</span>}
                   </li>
                 ))}
               </ul>
@@ -177,19 +178,19 @@ export function OptionDetails({
         )}
         {journey?.durationHours != null && (
           <>
-            <dt>Travel time</dt>
+            <dt>{t('Travel time')}</dt>
             <dd>{formatHours(journey.durationHours)}</dd>
           </>
         )}
         {flightAirlines.length > 0 && (
           <>
-            <dt>Comfort</dt>
+            <dt>{t('Comfort')}</dt>
             <dd className="comfort-cell">
               {flightAirlines.map((a) => (
                 <span key={a.name}>
                   {flightAirlines.length > 1 && <span className="muted">{a.name}: </span>}
-                  {a.legroom?.economy ?? 'legroom not published'}
-                  {a.premiumEconomy !== 'no' && <span className="muted"> · premium economy{a.premiumEconomy === 'some aircraft' ? ' on some aircraft' : ''}</span>}
+                  {a.legroom?.economy ?? t('legroom not published')}
+                  {a.premiumEconomy !== 'no' && <span className="muted"> {t('· premium economy')}{a.premiumEconomy === 'some aircraft' ? (' ' + t('on some aircraft')) : ''}</span>}
                 </span>
               ))}
             </dd>
@@ -197,15 +198,15 @@ export function OptionDetails({
         )}
         {item?.distanceKm != null && group?.reference && (
           <>
-            <dt>Distance</dt>
+            <dt>{t('Distance')}</dt>
             <dd>
-              {formatKm(item.distanceKm)} <span className="muted small">from {group.reference.name}</span>
+              {formatKm(item.distanceKm)} <span className="muted small">{t('from {name}', { name: group.reference.name })}</span>
             </dd>
           </>
         )}
         {option.rating != null && (
           <>
-            <dt>Your rating</dt>
+            <dt>{t('Your rating')}</dt>
             <dd>
               <Stars value={option.rating} />
             </dd>
@@ -213,31 +214,31 @@ export function OptionDetails({
         )}
         {(option.openingHours || option.hours) && (
           <>
-            <dt>Hours</dt>
+            <dt>{t('Hours')}</dt>
             <dd>{[option.openingHours && describeWeek(option.openingHours), option.hours].filter(Boolean).join(' · ')}</dd>
           </>
         )}
         {option.bookAhead && (
           <>
-            <dt>Book ahead</dt>
+            <dt>{t('Book ahead')}</dt>
             <dd>{BOOK_AHEAD_LABEL[option.bookAhead]}</dd>
           </>
         )}
         {option.lat != null && option.lng != null && (
           <>
-            <dt>Location</dt>
+            <dt>{t('Location')}</dt>
             <dd>
               {option.address ?? `${option.lat.toFixed(5)}, ${option.lng.toFixed(5)}`}
               <br />
               <a href={placeUrl({ name: option.name, lat: option.lat, lng: option.lng, googlePlaceId: option.googlePlaceId })} target="_blank" rel="noreferrer">
-                Open in Google Maps
+                {t('Open in Google Maps')}
               </a>
             </dd>
           </>
         )}
         {option.link && (
           <>
-            <dt>Link</dt>
+            <dt>{t('Link')}</dt>
             <dd className="option-details-link">
               {/* Only the site: search links are long. */}
               <a href={option.link} target="_blank" rel="noreferrer" title={option.link}>
@@ -256,11 +257,11 @@ export function OptionDetails({
       <div className="row wrap sheet-actions">
         {onEdit && (
           <button type="button" className="primary" onClick={onEdit}>
-            <Icon name="edit" /> Edit
+            <Icon name="edit" /> {t('Edit')}
           </button>
         )}
         <button type="button" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </div>
@@ -273,7 +274,7 @@ function DetailPhotos({ images, name }: { images: Blob[]; name: string }) {
   return (
     <div className={`option-details-photos count-${Math.min(images.length, 3)}`}>
       {images.slice(0, 3).map((image, i) => (
-        <button key={i} type="button" onClick={() => setViewing(i)} aria-label={`Photo ${i + 1} of ${name}`}>
+        <button key={i} type="button" onClick={() => setViewing(i)} aria-label={t('Photo {n} of {name}', { n: i + 1, name })}>
           <BlobImage image={image} alt="" />
         </button>
       ))}

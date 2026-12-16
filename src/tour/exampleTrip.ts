@@ -1,4 +1,5 @@
 // The example trip the tour shows the app with ("Japan in spring"): public places only, typed here (no API request).
+// Its own texts (titles, notes, generic names) are in the app's language when it is made; proper nouns stay.
 // It is an ordinary trip once saved: the user can explore it, change it or delete it.
 
 import { addDays, dateRange, today } from '../dates'
@@ -8,6 +9,7 @@ import type { TripData } from '../db/tripData'
 import { deleteTrip } from '../db/trips'
 import { importBackup } from '../export/backup'
 import type { LatLng, Money } from '../routing/types'
+import { t } from '../i18n/t'
 
 const KEY = 'tabi.exampleTrip'
 
@@ -66,7 +68,7 @@ export function buildExampleTrip(displayCurrency: string): { data: TripData; day
 
   const trip: Trip = {
     id: tripId,
-    name: 'Japan in spring - Example',
+    name: t('Japan in spring - Example'),
     startDate: start,
     endDate: end,
     baseCurrency: 'JPY',
@@ -77,12 +79,12 @@ export function buildExampleTrip(displayCurrency: string): { data: TripData; day
     travelers: 2,
     createdAt: now,
     updatedAt: now,
-    notes: 'An example trip to see how a planned trip looks. Change anything, or delete it in Trip settings.',
+    notes: t('An example trip to see how a planned trip looks. Change anything, or delete it in Trip settings.'),
     estimates: [
-      { id: id(), label: 'Souvenirs', category: 'shopping', amount: yen(30000) },
-      { id: id(), label: 'Suica top-ups', category: 'transport', amount: yen(8000) },
+      { id: id(), label: t('Souvenirs'), category: 'shopping', amount: yen(30000) },
+      { id: id(), label: t('Suica top-ups'), category: 'transport', amount: yen(8000) },
     ],
-    checklist: [{ id: id(), text: 'Buy travel insurance', done: false, due: addDays(start, -30) }],
+    checklist: [{ id: id(), text: t('Buy travel insurance'), done: false, due: addDays(start, -30) }],
   }
 
   const days: Day[] = dateRange(start, end).map((d) => ({ id: id(), tripId, date: d, title: '', placeIds: [] }))
@@ -103,11 +105,11 @@ export function buildExampleTrip(displayCurrency: string): { data: TripData; day
   }
 
   // Day 1 · Tokyo: arrival, Shibuya at night.
-  days[0].title = 'Arrival and Shibuya'
+  days[0].title = t('Arrival and Shibuya')
   const crossing = place(0, 'Shibuya Scramble Crossing', P.shibuya, {
     plannedTime: '18:00',
     visitMinutes: 30,
-    notes: 'Best seen from above: the Starbucks in Tsutaya or the station’s walkway.',
+    notes: t('Best seen from above: the Starbucks in Tsutaya or the station’s walkway.'),
   })
   const sky = place(0, 'Shibuya Sky', P.shibuyaSky, {
     plannedTime: '18:45',
@@ -115,29 +117,29 @@ export function buildExampleTrip(displayCurrency: string): { data: TripData; day
     cost: yen(2500),
     bookAhead: 'ticket',
     openingHours: everyDay('10:00', '22:30'),
-    notes: 'Book the sunset slot early: it sells out.',
+    notes: t('Book the sunset slot early: it sells out.'),
   })
   leg(crossing, sky, [walk([P.shibuya, { lat: 35.659, lng: 139.7015 }, P.shibuyaSky], 5, 300)])
 
   // Day 2 · Tokyo: Asakusa and Ueno (the day the tour opens).
-  days[1].title = 'Asakusa and Ueno'
+  days[1].title = t('Asakusa and Ueno')
   const sensoji = place(1, 'Senso-ji', P.sensoji, {
     plannedTime: '09:00',
     visitMinutes: 60,
     openingHours: everyDay('06:00', '17:00'),
-    notes: 'Tokyo’s oldest temple (628). Walk in through Kaminarimon and the Nakamise shopping street.',
+    notes: t('Tokyo’s oldest temple (628). Walk in through Kaminarimon and the Nakamise shopping street.'),
   })
   const park = place(1, 'Ueno Park', P.uenoPark, {
     plannedTime: '10:30',
     visitMinutes: 75,
-    notes: 'Cherry blossoms along the main path in early April.',
+    notes: t('Cherry blossoms along the main path in early April.'),
   })
   const museum = place(1, 'Tokyo National Museum', P.museum, {
     plannedTime: '12:00',
     visitMinutes: 120,
     cost: yen(1000),
     bookAhead: 'ticket',
-    notes: 'Japan’s oldest museum. Open 09:30–17:00, closed on Mondays.',
+    notes: t('Japan’s oldest museum. Open 09:30–17:00, closed on Mondays.'),
   })
   leg(sensoji, park, [
     walk([P.sensoji, { lat: 35.7125, lng: 139.7966 }, P.asakusaSta], 6, 450, at(1, '10:02'), at(1, '10:08')),
@@ -170,14 +172,14 @@ export function buildExampleTrip(displayCurrency: string): { data: TripData; day
   leg(park, museum, [walk([P.uenoPark, { lat: 35.7168, lng: 139.7742 }, P.museum], 9, 650)])
 
   // Day 3 · Tokyo: Meiji Jingu and Shinjuku.
-  days[2].title = 'Meiji Jingu and Shinjuku'
+  days[2].title = t('Meiji Jingu and Shinjuku')
   const meiji = place(2, 'Meiji Jingu', P.meiji, { plannedTime: '09:30', visitMinutes: 75, openingHours: everyDay('06:00', '17:00') })
   const omoide = place(2, 'Omoide Yokocho', P.omoide, {
     kind: 'restaurant',
     plannedTime: '12:00',
     visitMinutes: 60,
     cost: yen(2000),
-    notes: 'Tiny yakitori bars under the tracks. Cash only in most of them.',
+    notes: t('Tiny yakitori bars under the tracks. Cash only in most of them.'),
   })
   leg(meiji, omoide, [
     walk([P.meiji, { lat: 35.6725, lng: 139.7012 }, P.harajuku], 10, 750, at(2, '11:10'), at(2, '11:20')),
@@ -206,34 +208,34 @@ export function buildExampleTrip(displayCurrency: string): { data: TripData; day
   ])
 
   // Day 4 · Tokyo → Kyoto by shinkansen.
-  days[3].title = 'To Kyoto'
+  days[3].title = t('To Kyoto')
   const kiyomizu = place(3, 'Kiyomizu-dera', P.kiyomizu, {
     plannedTime: '15:00',
     visitMinutes: 90,
     cost: yen(500),
     openingHours: everyDay('06:00', '18:00'),
-    notes: 'The wooden stage over the hill. Come down through Sannenzaka and Ninenzaka.',
+    notes: t('The wooden stage over the hill. Come down through Sannenzaka and Ninenzaka.'),
   })
-  const gion = place(3, 'Hanamikoji Street', P.hanamikoji, { plannedTime: '17:30', visitMinutes: 60, notes: 'Gion’s main street. Don’t take photos of geiko without asking.' })
+  const gion = place(3, 'Hanamikoji Street', P.hanamikoji, { plannedTime: '17:30', visitMinutes: 60, notes: t('Gion’s main street. Don’t take photos of geiko without asking.') })
   leg(kiyomizu, gion, [walk([P.kiyomizu, { lat: 34.9985, lng: 135.7808 }, { lat: 35.0012, lng: 135.7765 }, P.hanamikoji], 22, 1600)])
 
   // Day 5 · Kyoto.
-  days[4].title = 'Fushimi Inari and Kinkaku-ji'
-  place(4, 'Fushimi Inari Taisha', P.inari, { plannedTime: '07:30', visitMinutes: 120, notes: 'Go early: the gates are quiet before 8. The full walk to the top takes 2–3 h.' })
+  days[4].title = t('Fushimi Inari and Kinkaku-ji')
+  place(4, 'Fushimi Inari Taisha', P.inari, { plannedTime: '07:30', visitMinutes: 120, notes: t('Go early: the gates are quiet before 8. The full walk to the top takes 2–3 h.') })
   place(4, 'Kinkaku-ji', P.kinkakuji, { plannedTime: '13:00', visitMinutes: 60, cost: yen(500), openingHours: everyDay('09:00', '17:00') })
 
   // Day 6 · Nara, a day trip from Kyoto.
   days[5].title = 'Nara'
   const todaiji = place(5, 'Todai-ji', P.todaiji, { plannedTime: '10:00', visitMinutes: 75, cost: yen(800), openingHours: everyDay('07:30', '17:30') })
-  const nara = place(5, 'Nara Park', P.naraPark, { plannedTime: '11:30', visitMinutes: 90, notes: 'The deer bow for shika senbei (crackers, ¥200).' })
+  const nara = place(5, 'Nara Park', P.naraPark, { plannedTime: '11:30', visitMinutes: 90, notes: t('The deer bow for shika senbei (crackers, ¥200).') })
   leg(todaiji, nara, [walk([P.todaiji, { lat: 34.6868, lng: 135.8412 }, P.naraPark], 7, 500)])
 
   // Day 7 · Kyoto: free morning, going home.
-  days[6].title = 'Free morning'
+  days[6].title = t('Free morning')
 
   // Hotels: options in each city, the Tokyo one in the itinerary and booked.
-  const hotelTokyo: StayBase = { name: 'Hotel near Ueno Station', ...P.hotelTokyo, kind: 'hotel' }
-  const hotelKyoto: StayBase = { name: 'Hotel near Kyoto Station', ...P.hotelKyoto, kind: 'hotel' }
+  const hotelTokyo: StayBase = { name: t('Hotel near Ueno Station'), ...P.hotelTokyo, kind: 'hotel' }
+  const hotelKyoto: StayBase = { name: t('Hotel near Kyoto Station'), ...P.hotelKyoto, kind: 'hotel' }
   const tokyoExpense: Expense = {
     id: id(),
     tripId,
@@ -261,19 +263,19 @@ export function buildExampleTrip(displayCurrency: string): { data: TripData; day
   }
 
   const option = (o: Omit<TripOption, 'id' | 'tripId' | 'createdAt'>): TripOption => ({ id: id(), tripId, createdAt: now, ...o })
-  const tokyoOption = option({ kind: 'hotel', status: 'chosen', name: hotelTokyo.name, city: 'Tokyo', price: yen(18000), rating: 4, category: 'Business hotel', ...P.hotelTokyo, expenseId: tokyoExpense.id, notes: 'Two minutes from Ueno Station: the Keisei line goes straight to Narita.' })
+  const tokyoOption = option({ kind: 'hotel', status: 'chosen', name: hotelTokyo.name, city: 'Tokyo', price: yen(18000), rating: 4, category: 'Business hotel', ...P.hotelTokyo, expenseId: tokyoExpense.id, notes: t('Two minutes from Ueno Station: the Keisei line goes straight to Narita.') })
   const kyotoOption = option({ kind: 'hotel', status: 'chosen', name: hotelKyoto.name, city: 'Kyoto', price: yen(15000), rating: 4, category: 'Business hotel', ...P.hotelKyoto, expenseId: kyotoExpense.id })
   hotelTokyo.optionId = tokyoOption.id
   hotelKyoto.optionId = kyotoOption.id
   const options: TripOption[] = [
     tokyoOption,
-    option({ kind: 'hotel', status: 'idea', name: 'Ryokan in Asakusa', city: 'Tokyo', price: yen(26000), rating: 5, category: 'Ryokan', lat: 35.7158, lng: 139.7935, notes: 'Tatami rooms and a shared bath. Pricier, but an experience.' }),
-    option({ kind: 'hotel', status: 'idea', name: 'Capsule hotel in Shinjuku', city: 'Tokyo', price: yen(6000), rating: 3, category: 'Capsule', lat: 35.6938, lng: 139.7034 }),
+    option({ kind: 'hotel', status: 'idea', name: t('Ryokan in Asakusa'), city: 'Tokyo', price: yen(26000), rating: 5, category: 'Ryokan', lat: 35.7158, lng: 139.7935, notes: t('Tatami rooms and a shared bath. Pricier, but an experience.') }),
+    option({ kind: 'hotel', status: 'idea', name: t('Capsule hotel in Shinjuku'), city: 'Tokyo', price: yen(6000), rating: 3, category: 'Capsule hotel', lat: 35.6938, lng: 139.7034 }),
     kyotoOption,
-    option({ kind: 'hotel', status: 'favorite', name: 'Machiya in Gion', city: 'Kyoto', price: yen(24000), rating: 5, category: 'Townhouse', lat: 35.0035, lng: 135.7745 }),
-    option({ kind: 'restaurant', status: 'chosen', name: 'Omoide Yokocho', city: 'Tokyo', price: yen(2000), rating: 4, category: 'Yakitori', ...P.omoide, placeId: omoide.id }),
+    option({ kind: 'hotel', status: 'favorite', name: t('Machiya in Gion'), city: 'Kyoto', price: yen(24000), rating: 5, category: t('Townhouse'), lat: 35.0035, lng: 135.7745 }),
+    option({ kind: 'restaurant', status: 'chosen', name: 'Omoide Yokocho', city: 'Tokyo', price: yen(2000), rating: 4, category: t('Yakitori'), ...P.omoide, placeId: omoide.id }),
     option({ kind: 'restaurant', status: 'idea', name: 'Nishiki Market', city: 'Kyoto', price: yen(1500), rating: 4, category: 'Street food', lat: 35.005, lng: 135.7649, openingHours: everyDay('09:00', '18:00') }),
-    option({ kind: 'place', status: 'favorite', name: 'Philosopher’s Path', city: 'Kyoto', rating: 5, category: 'Walk', lat: 35.0236, lng: 135.7944, notes: 'Lined with cherry trees: lovely in early April.' }),
+    option({ kind: 'place', status: 'favorite', name: 'Philosopher’s Path', city: 'Kyoto', rating: 5, category: t('Walk'), lat: 35.0236, lng: 135.7944, notes: t('Lined with cherry trees: lovely in early April.') }),
     option({ kind: 'transport', status: 'chosen', name: 'Nozomi Tokyo → Kyoto', price: yen(14500), journey: shinkansen.journey, expenseId: shinkansen.id }),
   ]
 

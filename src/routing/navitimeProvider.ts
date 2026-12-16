@@ -14,6 +14,7 @@ import {
   type RouteSegment,
   type SegmentMode,
 } from './types'
+import { t } from '../i18n/t'
 
 const HOST = 'navitime-route-totalnavi.p.rapidapi.com'
 // In `npm run dev`, through the dev server's proxy (vite.config.ts): same origin, so RapidAPI's monthly count can be read.
@@ -87,7 +88,7 @@ export function createNavitimeProvider(getApiKey: () => string | null): RoutePro
 
     async computeTransit(request) {
       const apiKey = getApiKey()
-      if (!apiKey) throw new RouteProviderError('not-configured', 'RapidAPI key is not set (see Settings).')
+      if (!apiKey) throw new RouteProviderError('not-configured', t('The NAVITIME key is not set (see Settings → Your API keys).'))
 
       const params = new URLSearchParams({
         start: coord(request.origin),
@@ -151,7 +152,7 @@ async function send(params: URLSearchParams, apiKey: string): Promise<Response> 
     return response
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new RouteProviderError('timeout', `No answer after ${TIMEOUT_MS / 1000} s.`)
+      throw new RouteProviderError('timeout', t('No answer after {n} s.', { n: TIMEOUT_MS / 1000 }))
     }
     throw new RouteProviderError('network', error instanceof Error ? error.message : String(error))
   } finally {

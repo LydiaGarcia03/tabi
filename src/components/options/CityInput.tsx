@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from '../Icon'
 import { useDismiss } from '../../useDismiss'
+import { t } from '../../i18n/t'
 
 /**
  * The option form's City field: typed freely (a city not in the trip yet is fine), with our own list of the
@@ -50,7 +51,7 @@ export function CityInput({ value, cities, onChange }: { value: string; cities: 
       <input
         value={value}
         autoComplete="off"
-        placeholder="Osaka"
+        placeholder={t('Choose or type the city')}
         role="combobox"
         aria-expanded={expanded && shown.length > 0}
         aria-autocomplete="list"
@@ -69,7 +70,7 @@ export function CityInput({ value, cities, onChange }: { value: string; cities: 
         type="button"
         className="city-input-toggle"
         tabIndex={-1}
-        aria-label={expanded ? 'Close the list' : 'Show the cities'}
+        aria-label={expanded ? t('Close the list') : t('Show the cities')}
         onPointerDown={(e) => e.preventDefault()}
         onClick={(e) => {
           e.preventDefault()
@@ -80,7 +81,7 @@ export function CityInput({ value, cities, onChange }: { value: string; cities: 
         <Icon name={expanded ? 'up' : 'down'} size={18} />
       </button>
       {expanded && shown.length > 0 && (
-        <ul className="option-select-list city-filter-list" role="listbox" aria-label="City">
+        <ul className="option-select-list city-filter-list" role="listbox" aria-label={t('City')}>
           {shown.map((city, i) => (
             <li
               key={city}

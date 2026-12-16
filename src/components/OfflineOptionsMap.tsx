@@ -9,6 +9,7 @@ import { matchPlaces, type OsmMatch } from '../offlineMap/match'
 import { offlineStyle, registerOfflineProtocol } from '../offlineMap/style'
 import { useIsDark } from '../theme'
 import { OptionPin, type OptionsCanvasProps } from './OptionsMap'
+import { t } from '../i18n/t'
 
 /**
  * The options map without internet: the trip's offline map (OpenStreetMap, downloaded on the day page),
@@ -167,7 +168,7 @@ export function OfflineOptionsMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, fitKey])
 
-  if (missing) return <p className="error">The offline map files are missing: update the offline map on a day page.</p>
+  if (missing) return <p className="error">{t('The offline map files are missing: update the offline map on a day page.')}</p>
   return (
     <>
       <div ref={container} className="offline-options-map" />

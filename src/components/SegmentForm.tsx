@@ -3,6 +3,7 @@ import type { Segment } from '../db/model'
 import { MODE_LABEL } from '../format'
 import type { SegmentMode } from '../routing/types'
 import { LineColorPicker } from './LineColorPicker'
+import { t } from '../i18n/t'
 
 const MODES = Object.keys(MODE_LABEL) as SegmentMode[]
 
@@ -65,7 +66,7 @@ export function SegmentForm({ segment, currency, currencies = [], defaults, onSa
   return (
     <form className="segment-form" onSubmit={submit}>
       <label>
-        Mode
+        {t('Mode')}
         <select value={mode} onChange={(e) => setMode(e.target.value as SegmentMode)}>
           {MODES.map((m) => (
             <option key={m} value={m}>
@@ -77,43 +78,43 @@ export function SegmentForm({ segment, currency, currencies = [], defaults, onSa
       {mode !== 'walk' && (
         <div className="row wrap">
           <label>
-            Line
-            <input value={lineName} onChange={(e) => setLineName(e.target.value)} placeholder="Ginza Line, bus 7…" />
+            {t('Line')}
+            <input value={lineName} onChange={(e) => setLineName(e.target.value)} placeholder={t('Ginza Line, bus 7…')} />
           </label>
           <label>
-            Operator
-            <input value={operator} onChange={(e) => setOperator(e.target.value)} placeholder="Tokyo Metro" />
+            {t('Operator')}
+            <input value={operator} onChange={(e) => setOperator(e.target.value)} placeholder={t('Tokyo Metro')} />
           </label>
         </div>
       )}
       {mode !== 'walk' && (
         <div className="field-label">
-          Line color
+          {t('Line color')}
           <LineColorPicker mode={mode} color={color} onChange={setColor} />
         </div>
       )}
       <div className="row wrap">
         <label>
-          From
-          <input value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="Stop or street" />
+          {t('From')}
+          <input value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder={t('Stop or street')} />
         </label>
         <label>
-          To
-          <input value={toName} onChange={(e) => setToName(e.target.value)} placeholder="Stop or street" />
+          {t('To')}
+          <input value={toName} onChange={(e) => setToName(e.target.value)} placeholder={t('Stop or street')} />
         </label>
       </div>
       <div className="row wrap">
         <label>
-          Minutes
+          {t('Minutes')}
           <input type="number" min="0" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </label>
         <label>
-          {mode === 'taxi' || mode === 'car' ? `Cost for the car (${fareCurrency})` : `Cost per person (${fareCurrency})`}
+          {mode === 'taxi' || mode === 'car' ? t('Cost for the car ({code})', { code: fareCurrency }) : t('Cost per person ({code})', { code: fareCurrency })}
           <input type="number" min="0" inputMode="decimal" value={fare} onChange={(e) => setFare(e.target.value)} />
         </label>
         {choices.length > 1 && (
           <label>
-            Currency
+            {t('Currency')}
             <select value={fareCurrency} onChange={(e) => setFareCurrency(e.target.value)}>
               {choices.map((c) => (
                 <option key={c} value={c}>
@@ -125,12 +126,12 @@ export function SegmentForm({ segment, currency, currencies = [], defaults, onSa
         )}
       </div>
       <label>
-        Notes
-        <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Platform, car to board, tips…" />
+        {t('Notes')}
+        <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('Platform, car to board, tips…')} />
       </label>
       <div className="row wrap">
         <button type="submit" className="primary">
-          Save segment
+          {t('Save segment')}
         </button>
         {onSaveAndDraw && (
           <button type="submit" value="draw">
@@ -138,7 +139,7 @@ export function SegmentForm({ segment, currency, currencies = [], defaults, onSa
           </button>
         )}
         <button type="button" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </form>

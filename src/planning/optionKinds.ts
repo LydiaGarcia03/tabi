@@ -1,5 +1,6 @@
 import type { BookAhead, OptionKind, OptionStatus, PlaceKind } from '../db/model'
 import type { IconName } from '../iconPaths'
+import { t } from '../i18n/t'
 
 export const OPTION_KINDS: OptionKind[] = ['hotel', 'restaurant', 'place', 'shop', 'transport']
 
@@ -10,10 +11,10 @@ export const PLACE_KINDS: PlaceKind[] = ['place', 'restaurant', 'shop', 'other']
 
 /** Plain text: shown in a dropdown, which can't hold icons. */
 export const PLACE_KIND_LABEL: Record<PlaceKind, string> = {
-  place: 'Place',
-  restaurant: 'Restaurant',
-  shop: 'Shop',
-  other: 'Other',
+  place: t('Place'),
+  restaurant: t('Restaurant'),
+  shop: t('Shop'),
+  other: t('Other'),
 }
 
 /** Line icon of each kind (see iconPaths.ts). */
@@ -34,28 +35,28 @@ export const PLACE_KIND_ICON: Record<PlaceKind, IconName> = {
 }
 
 export const KIND_PLURAL: Record<OptionKind, string> = {
-  hotel: 'Hotels',
-  restaurant: 'Restaurants',
-  place: 'Places',
-  shop: 'Shops',
-  transport: 'Transport',
+  hotel: t('Hotels'),
+  restaurant: t('Restaurants'),
+  place: t('Places'),
+  shop: t('Shops'),
+  transport: t('Transport'),
 }
 
 export const KIND_SINGULAR: Record<OptionKind, string> = {
-  hotel: 'Hotel',
-  restaurant: 'Restaurant',
-  place: 'Place',
-  shop: 'Shop',
-  transport: 'Transport',
+  hotel: t('Hotel'),
+  restaurant: t('Restaurant'),
+  place: t('Place'),
+  shop: t('Shop'),
+  transport: t('Transport'),
 }
 
 /** What the price means for each kind. */
 export const PRICE_LABEL: Record<OptionKind, string> = {
-  hotel: 'Price per night',
-  restaurant: 'Price per person',
-  place: 'Ticket',
-  shop: 'Budget',
-  transport: 'Price per ticket',
+  hotel: t('Price per night'),
+  restaurant: t('Price per person'),
+  place: t('Ticket'),
+  shop: t('Budget'),
+  transport: t('Price per ticket'),
 }
 
 /** Common types, picked with one tap (anything else can be typed). */
@@ -67,6 +68,16 @@ export const CATEGORY_PRESETS: Record<OptionKind, string[]> = {
   transport: [],
 }
 
+const PRESET_TYPES = new Set(Object.values(CATEGORY_PRESETS).flat())
+
+/**
+ * An option's type as shown: a preset is saved in English (so the chips match it in any language) and shown in the
+ * app's language ("Business hotel" → "Hotel executivo"); a type typed by the user is shown as typed.
+ */
+export function typeLabel(category: string): string {
+  return PRESET_TYPES.has(category) ? t(category) : category
+}
+
 /** What has to be arranged before going, for the kinds that can need it. */
 export const BOOK_AHEAD_FOR: Partial<Record<OptionKind | PlaceKind, BookAhead>> = {
   restaurant: 'reservation',
@@ -74,9 +85,9 @@ export const BOOK_AHEAD_FOR: Partial<Record<OptionKind | PlaceKind, BookAhead>> 
 }
 
 export const BOOK_AHEAD_LABEL: Record<BookAhead, string> = {
-  reservation: 'Reservation needed',
-  ticket: 'Ticket needed',
-  either: 'Ticket/Reservation needed',
+  reservation: t('Reservation needed'),
+  ticket: t('Ticket needed'),
+  either: t('Ticket/Reservation needed'),
 }
 
 /** One word for tables, tickets, hotels and flights alike (User's rule, 2026-10-27). */

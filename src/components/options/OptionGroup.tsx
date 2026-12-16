@@ -17,9 +17,10 @@ import { type Group, type Scored } from '../../planning/compare'
 import { cheapestFare, chosenFare, faresOf, isStale } from '../../planning/fares'
 import { describeWeek } from '../../planning/hours'
 import { formatHours, JOURNEY_ICON, journeyCarriers } from '../../planning/journeys'
-import { BOOK_AHEAD_LABEL, DAY_KINDS, KIND_ICON, KIND_PLURAL } from '../../planning/optionKinds'
+import { BOOK_AHEAD_LABEL, DAY_KINDS, KIND_ICON, KIND_PLURAL, typeLabel } from '../../planning/optionKinds'
 import { ChoosePanel, TakeOutPanel } from './ChoosePanel'
 import { SearchMark } from './SearchMark'
+import { t, tn } from '../../i18n/t'
 
 export interface Context {
   trip: Trip
@@ -41,17 +42,17 @@ export function OptionGroup({ group, ...context }: { group: Group } & Context) {
   const nights = group.kind === 'hotel' && group.stay ? cityNights(group.stay, trip, stays) : null
   const isTransport = group.kind === 'transport'
   const facts = [
-    group.kind === 'hotel' && group.stay && group.stay.kind && group.stay.kind !== 'stay' && 'No night here (day trip or stop on the way)',
+    group.kind === 'hotel' && group.stay && group.stay.kind && group.stay.kind !== 'stay' && t('No night here (day trip or stop on the way)'),
     nights &&
       nights.nights > 0 &&
-      `${nights.nights} ${nights.nights === 1 ? 'night' : 'nights'} (${formatDay(nights.checkIn)} → ${formatDay(nights.checkOut)})`,
+      `${tn(nights.nights, '{n} night', '{n} nights')} (${formatDay(nights.checkIn)} → ${formatDay(nights.checkOut)})`,
   ].filter(Boolean)
   const noteIsHint = isTransport || !group.reference
   const note = isTransport
-    ? 'Compared by price, total travel time and your rating. Baggage from the airline guide below.'
+    ? t('Compared by price, total travel time and your rating. Baggage from the airline guide below.')
     : group.reference
-      ? `Distances from ${group.reference.name}`
-      : 'Set a base for this city (Cities, on the itinerary page) to compare distances'
+      ? t('Distances from {name}', { name: group.reference.name })
+      : t('Set a base for this city (Cities, on the itinerary page) to compare distances')
   const sorted = [...group.items].sort(
     (a, b) =>
       Number(a.option.status === 'discarded') - Number(b.option.status === 'discarded') ||
@@ -62,7 +63,7 @@ export function OptionGroup({ group, ...context }: { group: Group } & Context) {
     <section className="card option-group">
       <header className="option-group-header">
         <h2>
-          <Icon name={KIND_ICON[group.kind]} /> {isTransport ? group.route || 'Transport' : KIND_PLURAL[group.kind]}
+          <Icon name={KIND_ICON[group.kind]} /> {isTransport ? group.route || t('Transport') : KIND_PLURAL[group.kind]}
           {group.city && <CityTag city={group.city} />}
         </h2>
         {/* Explanations (`option-group-hint`) are left out on phones; the facts stay. */}
@@ -80,22 +81,22 @@ export function OptionGroup({ group, ...context }: { group: Group } & Context) {
           <thead>
             <tr>
               {/* Fixed widths (col-*) so the columns line up from one group's table to the next. */}
-              <th>Name</th>
-              <th className={`num${isTransport ? '' : ' col-price'}`}>{group.kind === 'hotel' ? 'Per night' : 'Price'}</th>
-              {group.kind === 'hotel' && <th className="num col-price">Stay total</th>}
+              <th>{t('Name')}</th>
+              <th className={`num${isTransport ? '' : ' col-price'}`}>{group.kind === 'hotel' ? t('Per night') : t('Price')}</th>
+              {group.kind === 'hotel' && <th className="num col-price">{t('Stay total')}</th>}
               {isTransport ? (
                 <>
-                  <th className="num">Time</th>
+                  <th className="num">{t('Time')}</th>
                   {/* Comfort (legroom, premium economy) is in the option's details. */}
-                  <th className="baggage-head">Baggage (economy)</th>
+                  <th className="baggage-head">{t('Baggage (economy)')}</th>
                 </>
               ) : (
-                <th className="num col-distance">Distance</th>
+                <th className="num col-distance">{t('Distance')}</th>
               )}
-              <th className="col-rating">Rating</th>
-              <th className="col-score">Score</th>
+              <th className="col-rating">{t('Rating')}</th>
+              <th className="col-score">{t('Score')}</th>
               {/* Notes are in the edit form only: a notes column squeezed the actions out of narrow windows. */}
-              <th className="col-actions" aria-label="Actions" />
+              <th className="col-actions" aria-label={t('Actions')} />
             </tr>
           </thead>
           <tbody>
@@ -143,18 +144,18 @@ export function OptionRow({ item, group, trip, stays, days, placeIds, expenseIds
   return (
     <>
       <tr className={`option-row status-${look}`} onClick={openDetails}>
-        <td className="option-name" data-label="Name">
+        <td className="option-name" data-label={t('Name')}>
           <div className="option-with-photo">
             <LeadPhoto images={photos.get(option.id) ?? []} name={option.name} />
             <div>
               <span className="option-title">
                 {favorite && (
-                  <span className="status-mark favorite" title="Favorite">
+                  <span className="status-mark favorite" title={t('Favorite')}>
                     <Icon name="star" size={15} filled />
                   </span>
                 )}
                 {chosen && (
-                  <span className="status-mark chosen" title="Chosen">
+                  <span className="status-mark chosen" title={t('Chosen')}>
                     <Icon name="check" size={15} weight={2.6} />
                   </span>
                 )}
@@ -182,13 +183,13 @@ export function OptionRow({ item, group, trip, stays, days, placeIds, expenseIds
                   ))}
                   {fares.length > 1 && cheapest?.price && (
                     <span className="chip">
-                      {fares.length} fares from {formatMoney(cheapest.price)}
+                      {fares.length} {t('fares from')} {formatMoney(cheapest.price)}
                     </span>
                   )}
                 </span>
               ) : (
                 <span className="muted small">
-                  {option.category && <SearchMark text={option.category} />}
+                  {option.category && <SearchMark text={typeLabel(option.category)} />}
                   {option.category && (option.openingHours || option.hours || option.bookAhead) && ' · '}
                   {[
                     option.openingHours && describeWeek(option.openingHours),
@@ -213,7 +214,7 @@ export function OptionRow({ item, group, trip, stays, days, placeIds, expenseIds
             </div>
           </div>
         </td>
-        <td className={`num${isTransport ? '' : ' col-price'}`} data-label={group.kind === 'hotel' ? 'Per night' : 'Price'}>
+        <td className={`num${isTransport ? '' : ' col-price'}`} data-label={group.kind === 'hotel' ? t('Per night') : t('Price')}>
           {/* Only the total here; the calculation ("¥1,500 × 2 = ¥3,000") is in the edit form (and on hover). */}
           <span
             className={stale ? 'stale-price' : ''}
@@ -226,36 +227,36 @@ export function OptionRow({ item, group, trip, stays, days, placeIds, expenseIds
           {/* The fare and the day it was seen on lines of their own: on one line they widened the column and cut
               the table (User, 2026-10-28). */}
           {fare?.name && <span className={`muted small fare-seen${stale ? ' stale-price' : ''}`}>{fare.name}</span>}
-          {fare?.seenOn && <span className={`muted small fare-seen${stale ? ' stale-price' : ''}`}>seen {formatDay(fare.seenOn)}</span>}
+          {fare?.seenOn && <span className={`muted small fare-seen${stale ? ' stale-price' : ''}`}>{t('seen')} {formatDay(fare.seenOn)}</span>}
         </td>
         {group.kind === 'hotel' && (
-          <td className="num col-price" data-label="Stay total">
+          <td className="num col-price" data-label={t('Stay total')}>
             {item.total ? formatMoney(item.total) : '—'}
             {item.nights != null && item.total && <span className="muted small"> ({item.nights}×)</span>}
           </td>
         )}
         {isTransport ? (
           <>
-            <td className="num" data-label="Time">
+            <td className="num" data-label={t('Time')}>
               {journey?.durationHours != null ? formatHours(journey.durationHours) : '—'}
             </td>
-            <td className="baggage-cell" data-label="Baggage (economy)">
+            <td className="baggage-cell" data-label={t('Baggage (economy)')}>
               {journey?.mode === 'flight' && carriers.length > 0 ? (
                 <BaggageBreakdown carriers={carriers} main={journey.carrier} fare={journey.fare} compact />
               ) : (
-                <span className="muted small">{journey?.mode !== 'flight' ? '—' : 'set the airlines (Edit)'}</span>
+                <span className="muted small">{journey?.mode !== 'flight' ? '—' : t('set the airlines (Edit)')}</span>
               )}
             </td>
           </>
         ) : (
-          <td className="num col-distance" data-label="Distance">
-            {item.distanceKm == null ? (option.lat == null ? <span className="muted small">not located</span> : '—') : formatKm(item.distanceKm)}
+          <td className="num col-distance" data-label={t('Distance')}>
+            {item.distanceKm == null ? (option.lat == null ? <span className="muted small">{t('not located')}</span> : '—') : formatKm(item.distanceKm)}
           </td>
         )}
-        <td className="col-rating" data-label="Rating">
+        <td className="col-rating" data-label={t('Rating')}>
           <Stars value={option.rating} onChange={(rating) => updateOption(option.id, { rating })} />
         </td>
-        <td className="col-score" data-label="Score">
+        <td className="col-score" data-label={t('Score')}>
           {item.score == null ? (
             <span className="muted">—</span>
           ) : (
@@ -271,7 +272,7 @@ export function OptionRow({ item, group, trip, stays, days, placeIds, expenseIds
           <button
             type="button"
             className={`icon-toggle${favorite ? ' on' : ''}`}
-            title="Favorite"
+            title={t('Favorite')}
             aria-pressed={favorite}
             onClick={() => toggleFavorite(option)}
           >
@@ -280,7 +281,7 @@ export function OptionRow({ item, group, trip, stays, days, placeIds, expenseIds
           <button
             type="button"
             className={`icon-toggle${chosen ? ' on' : ''}`}
-            title={inPlan ? 'In the itinerary' : chosen ? 'Chosen' : 'Choose'}
+            title={inPlan ? t('In the itinerary') : chosen ? t('Chosen') : t('Choose')}
             aria-pressed={chosen}
             onClick={() => (inPlan ? setChoosing(!choosing) : chosen ? setStatus('chosen') : setChoosing(!choosing))}
           >
@@ -289,13 +290,13 @@ export function OptionRow({ item, group, trip, stays, days, placeIds, expenseIds
           <button
             type="button"
             className={`icon-toggle${option.status === 'discarded' ? ' on' : ''}`}
-            title={option.status === 'discarded' ? 'Restore' : 'Discard'}
+            title={option.status === 'discarded' ? t('Restore') : t('Discard')}
             aria-pressed={option.status === 'discarded'}
             onClick={() => setStatus('discarded')}
           >
             <Icon name="close" />
           </button>
-          <button type="button" className="ghost icon-button option-edit" onClick={() => onEdit(option)} aria-label={`Edit ${option.name}`} title="Edit">
+          <button type="button" className="ghost icon-button option-edit" onClick={() => onEdit(option)} aria-label={`Edit ${option.name}`} title={t('Edit')}>
             <Icon name="edit" size={19} weight={2.4} />
           </button>
         </td>

@@ -1,8 +1,11 @@
 // Opening hours as minutes since midnight of the visit day.
 
 import type { OpeningHours, Place, TimeRange } from '../db/model'
+import { t } from '../i18n/t'
+import { weekdayName } from '../dates'
 
-export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+/** Short weekday names in the app's language, Sunday first ("Sun", "Dom"). */
+export const WEEKDAYS = Array.from({ length: 7 }, (_, i) => weekdayName(i))
 export const DEFAULT_VISIT_MINUTES = 60
 
 /** "09:30" → 570. */
@@ -59,8 +62,8 @@ export function rangeMinutes(range: TimeRange): Interval {
 /** "09:00–17:00", "11:00–13:00, 18:00–22:00", "Open 24 hours", "Closed" or "" when unknown. */
 export function describeWindow(window: Window): string {
   if (window === 'unknown') return ''
-  if (window === 'closed') return 'Closed'
-  if (window.some((i) => i.close === Infinity)) return 'Open 24 hours'
+  if (window === 'closed') return t('Closed')
+  if (window.some((i) => i.close === Infinity)) return t('Open 24 hours')
   return window.map((i) => `${formatMinutes(i.open)}–${formatMinutes(i.close)}`).join(', ')
 }
 
@@ -115,12 +118,12 @@ export function visitMinutes(place: Place): number {
 export function timeConflict(place: Place, date: string): string | null {
   const weekday = weekdayOf(date)
   const window = windowFor(place.openingHours, weekday)
-  if (window === 'closed') return `Closed on ${WEEKDAYS[weekday]}`
+  if (window === 'closed') return t('Closed on {day}', { day: WEEKDAYS[weekday] })
   if (window === 'unknown' || !place.plannedTime) return null
   const arrive = toMinutes(place.plannedTime)
   const current = window.find((i) => i.open <= arrive && arrive < i.close)
-  if (current) return arrive + visitMinutes(place) > current.close ? `Closes at ${formatMinutes(current.close)}` : null
+  if (current) return arrive + visitMinutes(place) > current.close ? t('Closes at {time}', { time: formatMinutes(current.close) }) : null
   const next = window.find((i) => i.open > arrive)
-  if (next) return next === window[0] ? `Opens at ${formatMinutes(next.open)}` : `Reopens at ${formatMinutes(next.open)}`
-  return `Closed at ${formatMinutes(Math.max(...window.map((i) => i.close)))}`
+  if (next) return next === window[0] ? t('Opens at {time}', { time: formatMinutes(next.open) }) : t('Reopens at {time}', { time: formatMinutes(next.open) })
+  return t('Closed at {time}', { time: formatMinutes(Math.max(...window.map((i) => i.close))) })
 }

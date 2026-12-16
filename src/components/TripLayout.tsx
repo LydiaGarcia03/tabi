@@ -10,8 +10,9 @@ import { useFillLocalNames } from '../places/fillLocalNames'
 import { href } from '../router'
 import { useOnline } from '../useOnline'
 import { Icon, type IconName } from './Icon'
+import { t, tc } from '../i18n/t'
 
-export type TripSection = 'itinerary' | 'logbook' | 'options' | 'budget'
+export type TripSection = 'itinerary' | 'logbook' | 'options' | 'budget' | 'settings'
 
 interface Props {
   trip: Trip
@@ -25,6 +26,8 @@ const SECTIONS: { id: TripSection; label: string; icon: IconName }[] = [
   { id: 'logbook', label: 'Logbook', icon: 'book' },
   { id: 'options', label: 'Options', icon: 'sparkle' },
   { id: 'budget', label: 'Budget', icon: 'wallet' },
+  // The trip's settings, export & backup (User's choice S1, 2026-12-15).
+  { id: 'settings', label: 'Settings', icon: 'settings' },
 ]
 
 /**
@@ -45,26 +48,30 @@ export function TripLayout({ trip, active, children }: Props) {
   const dayId = typeof active === 'string' ? null : active.dayId
 
   const sectionHref = (id: TripSection) =>
-    id === 'itinerary' ? href({ page: 'trip', tripId: trip.id }) : href({ page: id, tripId: trip.id })
+    id === 'itinerary'
+      ? href({ page: 'trip', tripId: trip.id })
+      : id === 'settings'
+        ? href({ page: 'trip-settings', tripId: trip.id })
+        : href({ page: id, tripId: trip.id })
 
   return (
     <CityColorsContext.Provider value={hues}>
       <div className="trip-layout">
         <aside className="trip-sidebar">
           <a className="sidebar-back" href={href({ page: 'trips' })}>
-            <Icon name="back" size={16} /> All trips
+            <Icon name="back" size={16} /> {t('All trips')}
           </a>
           <a className="sidebar-trip" href={href({ page: 'trip', tripId: trip.id })}>
             {trip.name}
           </a>
-          <nav className="sidebar-nav" aria-label="Trip sections">
+          <nav className="sidebar-nav" aria-label={t('Trip sections')}>
             {SECTIONS.map((s) => (
               <a key={s.id} href={sectionHref(s.id)} className={section === s.id && !dayId ? 'active' : ''}>
-                <Icon name={s.icon} /> {s.label}
+                <Icon name={s.icon} /> {t(s.label)}
               </a>
             ))}
           </nav>
-          <p className="sidebar-heading">Days</p>
+          <p className="sidebar-heading">{t('Days')}</p>
           <ol className="sidebar-days">
             {days?.map((day, i) => {
               const { weekday, day: dom, month } = dateParts(day.date)
@@ -77,11 +84,9 @@ export function TripLayout({ trip, active, children }: Props) {
                     className={day.id === dayId ? 'active' : ''}
                     title={day.title || undefined}
                   >
-                    <span className="sidebar-day-number">D{i + 1}</span>
+                    <span className="sidebar-day-number">{t('D{n}', { n: i + 1 })}</span>
                     <span className="sidebar-day-text">
-                      <span>
-                        {weekday} {dom} {month}
-                      </span>
+                      <span>{trip.monthOnly ? month : `${weekday} ${dom} ${month}`}</span>
                       {city && firstCity && <SidebarCity label={city} city={firstCity} />}
                     </span>
                     {holidays?.byDay.has(day.id) && (
@@ -100,13 +105,14 @@ export function TripLayout({ trip, active, children }: Props) {
         <div className="trip-content">{children}</div>
 
         {/* Phones and tablets: Android-style navigation bar, within thumb reach. */}
-        <nav className="bottom-nav" aria-label="Trip sections">
+        <nav className="bottom-nav" aria-label={t('Trip sections')}>
           {SECTIONS.map((s) => (
             <a key={s.id} href={sectionHref(s.id)} className={section === s.id ? 'active' : ''} aria-current={section === s.id ? 'page' : undefined}>
               <span className="bottom-nav-icon">
                 <Icon name={s.icon} size={22} />
               </span>
-              {s.label}
+              {/* Short words (User, 2026-12-16: "Config.", "Gastos"); they shrink to fit, never cut. */}
+              <span className="bottom-nav-label">{tc('nav', s.label)}</span>
             </a>
           ))}
         </nav>

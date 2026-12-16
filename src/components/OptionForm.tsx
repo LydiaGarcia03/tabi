@@ -17,6 +17,7 @@ import {
   KIND_SINGULAR,
   OPTION_KINDS,
   PRICE_LABEL,
+  typeLabel,
 } from '../planning/optionKinds'
 import type { Money } from '../routing/types'
 import { JourneyFields } from './BookingForms'
@@ -30,6 +31,7 @@ import { Stars } from './Stars'
 import { currencyChoices } from '../money/currencies'
 import { cleanInside, toInsideDraft } from '../places/floors'
 import { FloorField, InsideMore } from './InsideFields'
+import { t } from '../i18n/t'
 
 interface Props {
   trip: Trip
@@ -38,6 +40,15 @@ interface Props {
   option?: TripOption
   defaults?: { kind?: OptionKind; city?: string }
   onDone: () => void
+}
+
+/** The name field's hint: what to type, never an example that looks filled in (User, 2026-12-16). */
+const NAME_HINT: Record<OptionKind, string> = {
+  hotel: t('Type the hotel’s name'),
+  restaurant: t('Type the restaurant’s name'),
+  place: t('Type the place’s name'),
+  shop: t('Type the shop’s name'),
+  transport: '',
 }
 
 /** "Emirates · Navegantes → Osaka", "Gol + Qatar Airways · Navegantes → Osaka", "Shinkansen · Osaka → Tokyo" */
@@ -50,8 +61,8 @@ function TypePicker({ presets, value, onChange }: { presets: string[]; value: st
   const [typing, setTyping] = useState(value !== '' && !presets.includes(value))
   return (
     <div className="field">
-      <span className="field-label">Type</span>
-      <div className="chip-picker" role="radiogroup" aria-label="Type">
+      <span className="field-label">{t('Type')}</span>
+      <div className="chip-picker" role="radiogroup" aria-label={t('Type')}>
         {presets.map((p) => (
           <button
             key={p}
@@ -64,7 +75,7 @@ function TypePicker({ presets, value, onChange }: { presets: string[]; value: st
               onChange(value === p ? '' : p)
             }}
           >
-            {p}
+            {typeLabel(p)}
           </button>
         ))}
         <button
@@ -77,10 +88,10 @@ function TypePicker({ presets, value, onChange }: { presets: string[]; value: st
             onChange('')
           }}
         >
-          Other…
+          {t('Other…')}
         </button>
       </div>
-      {typing && <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Type it" aria-label="Type" autoFocus />}
+      {typing && <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={t('Type it')} aria-label={t('Type')} autoFocus />}
     </div>
   )
 }
@@ -190,7 +201,7 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
   return (
     <form className="option-form" onSubmit={submit}>
       {!option && (
-        <div className="segmented" role="radiogroup" aria-label="Kind">
+        <div className="segmented" role="radiogroup" aria-label={t('Kind')}>
           {OPTION_KINDS.map((k) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'active' : ''} onClick={() => setKind(k)}>
               <Icon name={KIND_ICON[k]} size={16} /> {KIND_SINGULAR[k]}
@@ -205,11 +216,11 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
       ) : (
         <div className="field-row">
           <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Super Hotel Premier Namba" autoFocus />
+            {t('Name')}
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={NAME_HINT[kind]} autoFocus />
           </label>
           <label>
-            City
+            {t('City')}
             <CityInput value={city} cities={cities} onChange={setCity} />
           </label>
         </div>
@@ -231,26 +242,26 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
       <div className="field-row">
         {!isTransport && (
           <label>
-            {hasHours && forGroup ? 'Price for the group' : PRICE_LABEL[kind]}
+            {hasHours && forGroup ? t('Price for the group') : PRICE_LABEL[kind]}
             <input type="number" min="0" step="any" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
           </label>
         )}
         {kind === 'hotel' && (
           <label>
-            Total for the stay
+            {t('Total for the stay')}
             <input
               type="number"
               min="0"
               step="any"
               inputMode="decimal"
-              placeholder="Optional"
+              placeholder={t('Optional')}
               value={total}
               onChange={(e) => setTotal(e.target.value)}
             />
           </label>
         )}
         <label>
-          Currency
+          {t('Currency')}
           <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
             {currencies.map((c) => (
               <option key={c}>{c}</option>
@@ -259,26 +270,26 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
         </label>
       </div>
       {kind === 'hotel' && (
-        <p className="muted small">Without a total, it is the price per night × the nights of the city's stay (see Cities).</p>
+        <p className="muted small">{t('Without a total, it is the price per night × the nights of the city\'s stay (see Cities).')}</p>
       )}
       {hasHours && (
         <div className="field-row">
           <label>
-            Price is
+            {t('Price is')}
             <select value={forGroup ? 'group' : 'person'} onChange={(e) => setForGroup(e.target.value === 'group')}>
-              <option value="person">Per person</option>
-              <option value="group">For the group</option>
+              <option value="person">{t('Per person')}</option>
+              <option value="group">{t('For the group')}</option>
             </select>
           </label>
           {!forGroup && (
             <label>
-              People going
+              {t('People going')}
               <input
                 type="number"
                 min="1"
                 step="1"
                 inputMode="numeric"
-                placeholder={String(travelers)}
+                placeholder={t('Everyone ({n})', { n: travelers })}
                 value={people}
                 onChange={(e) => setPeople(e.target.value)}
               />
@@ -290,7 +301,7 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
       {hasHours && <InsideMore value={inside} onChange={setInside} />}
       {hasHours && money(price) && (forGroup || travelers > 1 || peopleGoing != null) && (
         <p className="muted small">
-          In the budget: {describePriced({ price: money(price), forGroup, people: peopleGoing }, travelers)}
+          {t('In the budget:')} {describePriced({ price: money(price), forGroup, people: peopleGoing }, travelers)}
         </p>
       )}
 
@@ -302,7 +313,7 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
       )}
 
       <div className="field">
-        <span className="field-label">Your rating</span>
+        <span className="field-label">{t('Your rating')}</span>
         <Stars value={rating} onChange={setRating} />
       </div>
       {hasHours && (
@@ -311,9 +322,9 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
           {hours && (
             // Typed as free text before the hours editor existed.
             <p className="muted small">
-              Hours typed before: {hours}{' '}
+              {t('Hours typed before:')} {hours}{' '}
               <button type="button" className="link" onClick={() => setHours('')}>
-                Remove
+                {t('Remove')}
               </button>
             </p>
           )}
@@ -321,22 +332,22 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
       )}
 
       <label>
-        Notes
+        {t('Notes')}
         <textarea
           rows={3}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="FamilyMart downstairs, 350 m from Namba Station, staff speaks English…"
+          placeholder={t('Anything to remember: what’s nearby, why you liked it…')}
         />
       </label>
       {!isTransport && (
         <div className="field">
-          <span className="field-label">Location on map</span>
+          <span className="field-label">{t('Location on map')}</span>
           {location ? (
             <p className="small">
               <Icon name="pin" size={15} /> {location.address ?? `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`}{' '}
               <button type="button" className="link" onClick={() => setLocation(null)}>
-                Change
+                {t('Change')}
               </button>
             </p>
           ) : (
@@ -360,8 +371,8 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
 
       {savedPhotos && <PhotoPicker images={photos ?? savedPhotos} name={name || 'Photos'} onChange={setPhotos} />}
       <label>
-        Link
-        <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
+        {t('Link')}
+        <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder={t('Paste a link (site, booking page…)')} />
       </label>
 
       <div className="row wrap sheet-actions">
@@ -369,15 +380,15 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
         {confirmDelete && itinerary && (
           <p className={`small sheet-actions-note${itinerary.booked ? ' warning' : ' muted'}`}>
             {itinerary.booked
-              ? "It's in the itinerary and marked as booked. Deleting the option keeps it in the itinerary: to drop it, untick ✓ first, and remember to cancel the real booking if you need to."
-              : "It's in the itinerary: deleting the option keeps it there. To drop it too, untick ✓ first."}
+              ? t("It's in the itinerary and marked as booked. Deleting the option keeps it in the itinerary: to drop it, untick ✓ first, and remember to cancel the real booking if you need to.")
+              : t('It\'s in the itinerary: deleting the option keeps it there. To drop it too, untick ✓ first.')}
           </p>
         )}
         <button type="submit" className="primary" disabled={!valid}>
-          {option ? 'Save' : 'Add option'}
+          {option ? t('Save') : t('Add option')}
         </button>
         <button type="button" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </button>
         {option && (
           <button
@@ -389,7 +400,7 @@ export function OptionForm({ trip, cities, option, defaults, onDone }: Props) {
               onDone()
             }}
           >
-            {confirmDelete ? 'Tap again to delete' : 'Delete'}
+            {confirmDelete ? t('Tap again to delete') : t('Delete')}
           </button>
         )}
       </div>

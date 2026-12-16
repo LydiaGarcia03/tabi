@@ -2,6 +2,7 @@ import { findAirline } from '../data/airlines'
 import type { Expense, Journey, JourneyLeg, JourneyMode } from '../db/model'
 import type { Stay } from '../db/model'
 import type { IconName } from '../iconPaths'
+import { t } from '../i18n/t'
 
 export const JOURNEY_MODES: JourneyMode[] = ['flight', 'shinkansen', 'train', 'bus', 'ferry', 'car']
 
@@ -16,21 +17,21 @@ export const JOURNEY_ICON: Record<JourneyMode, IconName> = {
 }
 
 export const JOURNEY_LABEL: Record<JourneyMode, string> = {
-  flight: 'Flight',
-  shinkansen: 'Shinkansen',
-  train: 'Train',
-  bus: 'Bus',
-  ferry: 'Ferry',
-  car: 'Car',
+  flight: t('Flight'),
+  shinkansen: t('Shinkansen'),
+  train: t('Train'),
+  bus: t('Bus'),
+  ferry: t('Ferry'),
+  car: t('Car'),
 }
 
 /** Suggestions for the class field. */
 export const CABIN_HINTS: Record<JourneyMode, string[]> = {
-  flight: ['Economy', 'Premium economy', 'Business'],
-  shinkansen: ['Ordinary (reserved)', 'Ordinary (non-reserved)', 'Green Car', 'Gran Class'],
-  train: ['Reserved', 'Non-reserved', 'Green Car'],
-  bus: ['Standard', 'Premium'],
-  ferry: ['Second class', 'First class'],
+  flight: [t('Economy'), t('Premium economy'), t('Business')],
+  shinkansen: [t('Ordinary (reserved)'), t('Ordinary (non-reserved)'), 'Green Car', 'Gran Class'],
+  train: [t('Reserved'), t('Non-reserved'), 'Green Car'],
+  bus: [t('Standard'), t('Premium')],
+  ferry: [t('Second class'), t('First class')],
   car: [],
 }
 
@@ -82,7 +83,7 @@ export function withLegSummary(journey: Journey): Journey {
     number: legs.map((l) => l.number).filter(Boolean).join(' + ') || undefined,
     stops:
       connections === 0
-        ? 'Direct'
+        ? t('Direct')
         : via.length === connections
           ? `via ${via.join(', ')}`
           : `${connections} ${connections === 1 ? 'connection' : 'connections'}`,

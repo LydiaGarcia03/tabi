@@ -5,8 +5,9 @@ import type { Day, Stay } from '../db/model'
 import { dayCity } from '../db/stays'
 import { Icon } from './Icon'
 import { useDismiss } from '../useDismiss'
+import { t, tn } from '../i18n/t'
 
-const NO_CITY = 'No city'
+const NO_CITY = t('No city')
 
 /** The city's color (the first one on a travel or day-trip day, like `CityTag`). */
 export function CityDot({ city }: { city: string }) {
@@ -97,7 +98,7 @@ export function DaySelect({
         className="option-select-button"
         aria-haspopup="listbox"
         aria-expanded={expanded}
-        aria-label="Day"
+        aria-label={t('Day')}
         aria-activedescendant={expanded && active ? `day-select-${active}` : undefined}
         onClick={() => (expanded ? setExpanded(false) : show())}
         onKeyDown={onKeyDown}
@@ -113,7 +114,7 @@ export function DaySelect({
         {selected && detailed ? (
           <span className="day-select-detail">
             <span className="option-select-name">
-              Day {selectedIndex + 1}
+              {t('Day')} {selectedIndex + 1}
               {selectedCity && (
                 <span className="day-select-city">
                   {' · '}
@@ -122,14 +123,14 @@ export function DaySelect({
               )}
             </span>
             <span className="muted small option-select-name">
-              {[formatDay(selected.date), selected.title, `${selected.placeIds.length} ${selected.placeIds.length === 1 ? 'place' : 'places'}`]
+              {[formatDay(selected.date), selected.title, tn(selected.placeIds.length, '{n} place', '{n} places')]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
           </span>
         ) : selected ? (
           <span className="option-select-name">
-            Day {selectedIndex + 1}
+            {t('Day')} {selectedIndex + 1}
             {selectedCity && (
               <span className="day-select-city">
                 {' · '}
@@ -138,7 +139,7 @@ export function DaySelect({
             )}
           </span>
         ) : (
-          <span className="option-select-name muted">Pick a day…</span>
+          <span className="option-select-name muted">{t('Pick a day…')}</span>
         )}
         <Icon name={expanded ? 'up' : 'down'} size={18} />
       </button>
@@ -169,11 +170,11 @@ export function DaySelect({
                         <strong>{dayOfMonth}</strong>
                       </span>
                       <span className="option-select-text">
-                        <span className="option-select-name">Day {number}</span>
+                        <span className="option-select-name">{t('Day')} {number}</span>
                         {day.title && <span className="muted small option-select-name">{day.title}</span>}
                       </span>
                       <span className="muted small day-select-count">
-                        {places === 0 ? 'empty' : places === 1 ? '1 place' : `${places} places`}
+                        {places === 0 ? t('empty') : tn(places, '{n} place', '{n} places')}
                       </span>
                     </li>
                   )

@@ -2,6 +2,7 @@
 
 import { createContext } from 'react'
 import type { TripOption } from '../db/model'
+import { typeLabel } from './optionKinds'
 
 /** Lowercase without accents, so "senso" finds "Sensō-ji". */
 export const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -13,7 +14,7 @@ export const searchWords = (query: string) => fold(query).split(/\s+/).filter(Bo
 function searchText(o: TripOption): string {
   const j = o.journey
   const route = j ? [j.from, j.to, j.carrier, j.number, ...(j.legs ?? []).flatMap((l) => [l.from, l.to, l.carrier, l.number])] : []
-  return fold([o.name, o.category, o.city, o.notes, o.address, ...route].filter(Boolean).join(' '))
+  return fold([o.name, o.category, o.category && typeLabel(o.category), o.city, o.notes, o.address, ...route].filter(Boolean).join(' '))
 }
 
 export function matchesSearch(o: TripOption, words: string[]): boolean {

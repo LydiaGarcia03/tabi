@@ -94,11 +94,14 @@
   min-width: 0;
 }
 
+/* Short of room (longer words in Portuguese, Spanish) its words go on two lines, so the line keeps the map
+   button at its end (User, 2026-12-16). */
 .options-toolbar label.options-discarded {
+  flex: 0 20 auto;
   gap: 6px;
   font-size: 0.8rem;
+  line-height: 1.15;
   color: var(--muted);
-  white-space: nowrap;
 }
 
 /* A checkbox drawn as a small on/off switch (role="switch"). */
@@ -154,7 +157,21 @@ input[type='checkbox'].toggle:focus-visible {
   gap: 10px;
 }
 
+/* The kinds never wrap: short of room, "Show discarded" goes on two lines first, then useToolbarFit (OptionsPage)
+   shows the map button as its icon, then the kinds not chosen as icon + count. */
+.options-filters .segmented {
+  flex: none;
+}
+
+.options-searchbox.tight .options-map-toggle-label,
+.options-searchbox.tighter .options-filters .segmented button:not(.active) .kind-label {
+  display: none;
+}
+
+/* The search, the city and the map button, at the line's end. */
 .options-filters-end {
+  flex: none;
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;

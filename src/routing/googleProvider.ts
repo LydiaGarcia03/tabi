@@ -10,6 +10,7 @@ import {
   type RouteSegment,
   type SegmentMode,
 } from './types'
+import { t } from '../i18n/t'
 
 const TIMEOUT_MS = 15_000
 
@@ -22,7 +23,7 @@ export const googleProvider: RouteProvider = {
 
   async computeTransit(request) {
     if (typeof google === 'undefined' || !google.maps?.importLibrary) {
-      throw new RouteProviderError('not-configured', 'Google Maps is not loaded (is the API key set?).')
+      throw new RouteProviderError('not-configured', t('Google Maps is not loaded (is the API key set?).'))
     }
 
     let response: Awaited<ReturnType<typeof google.maps.routes.Route.computeRoutes>>
@@ -85,7 +86,7 @@ export function computeDrivingRoute(origin: LatLng, destination: LatLng): Promis
 
 async function computeStreetRoute(origin: LatLng, destination: LatLng, travelMode: 'WALKING' | 'DRIVING'): Promise<RouteSegment> {
   if (typeof google === 'undefined' || !google.maps?.importLibrary) {
-    throw new RouteProviderError('not-configured', 'Google Maps is not loaded (is the API key set?).')
+    throw new RouteProviderError('not-configured', t('Google Maps is not loaded (is the API key set?).'))
   }
   try {
     const { Route } = (await google.maps.importLibrary('routes')) as google.maps.RoutesLibrary
@@ -94,7 +95,7 @@ async function computeStreetRoute(origin: LatLng, destination: LatLng, travelMod
       TIMEOUT_MS,
     )
     const route = routes?.[0]
-    if (!route) throw new RouteProviderError('no-route', `Google found no ${travelMode === 'WALKING' ? 'walking' : 'driving'} route.`)
+    if (!route) throw new RouteProviderError('no-route', travelMode === 'WALKING' ? t('Google found no walking route.') : t('Google found no driving route.'))
     return {
       mode: travelMode === 'WALKING' ? 'walk' : 'car',
       distanceMeters: route.distanceMeters,
@@ -117,12 +118,12 @@ export async function snapToStreets(
   points: LatLng[],
   travelMode: 'WALKING' | 'DRIVING',
 ): Promise<{ path: LatLng[]; distanceMeters?: number; durationMinutes?: number }> {
-  if (points.length < 2) throw new RouteProviderError('no-route', 'Tap at least two points.')
+  if (points.length < 2) throw new RouteProviderError('no-route', t('Tap at least two points.'))
   if (points.length - 2 > MAX_MIDDLE_POINTS) {
-    throw new RouteProviderError('unknown', `At most ${MAX_MIDDLE_POINTS} points between start and end.`)
+    throw new RouteProviderError('unknown', t('At most {n} points between start and end.', { n: MAX_MIDDLE_POINTS }))
   }
   if (typeof google === 'undefined' || !google.maps?.importLibrary) {
-    throw new RouteProviderError('not-configured', 'Google Maps is not loaded (is the API key set?).')
+    throw new RouteProviderError('not-configured', t('Google Maps is not loaded (is the API key set?).'))
   }
   try {
     const { Route } = (await google.maps.importLibrary('routes')) as google.maps.RoutesLibrary
@@ -137,7 +138,7 @@ export async function snapToStreets(
       TIMEOUT_MS,
     )
     const route = routes?.[0]
-    if (!route?.path?.length) throw new RouteProviderError('no-route', 'Google could not connect these points.')
+    if (!route?.path?.length) throw new RouteProviderError('no-route', t('Google could not connect these points.'))
     return {
       path: route.path.map(toLatLng),
       distanceMeters: route.distanceMeters,
