@@ -43,7 +43,8 @@ export function SyncCard() {
             <strong>{t('Make sure your Drive has free space, or syncing stops')}</strong> {t('(nothing is lost: it stays on this device).')}
           </p>
           <p className="muted small">
-            {t('The app still works offline; changes are sent when you\'re back online. Trips already on this device are sent to Drive when you sign in.')}
+            {t('The app still works offline; changes are sent when you\'re back online. Trips already on this device are sent to Drive when you sign in.')}{' '}
+            <a href={`${import.meta.env.BASE_URL}privacy.html`}>{t('Privacy policy')}</a>
           </p>
           <div className="row">
             <button type="button" className="primary" disabled={!online} onClick={() => void signIn()}>

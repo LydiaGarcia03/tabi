@@ -1687,6 +1687,9 @@ const ptBR: Record<string, string> = {
   'The NAVITIME key is not set (see Settings → Your API keys).':
     'A chave do NAVITIME não está configurada (veja Configurações → Suas chaves de API).',
   'No answer after {n} s.': 'Sem resposta depois de {n} s.',
+
+  // Privacy
+  'Privacy policy': 'Política de privacidade',
 }
 
 export default ptBR

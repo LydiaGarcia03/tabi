@@ -79,7 +79,8 @@ export default function App() {
         </ErrorBoundary>
       </main>
       <footer className="app-footer muted small">
-        {t('Map and place data © Google. Transit routes by NAVITIME JAPAN. Station names from Wikidata. Weather by Open-Meteo. Holidays from date-holidays · v.')} {__APP__.version}
+        {t('Map and place data © Google. Transit routes by NAVITIME JAPAN. Station names from Wikidata. Weather by Open-Meteo. Holidays from date-holidays · v.')} {__APP__.version} ·{' '}
+        <a href={`${import.meta.env.BASE_URL}privacy.html`}>{t('Privacy policy')}</a>
       </footer>
       <Tour />
       <UndoDeleteBar />

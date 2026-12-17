@@ -1689,6 +1689,9 @@ const es: Record<string, string> = {
   'The NAVITIME key is not set (see Settings → Your API keys).':
     'La clave de NAVITIME no está configurada (ve a Ajustes → Tus claves de API).',
   'No answer after {n} s.': 'Sin respuesta después de {n} s.',
+
+  // Privacy
+  'Privacy policy': 'Política de privacidad',
 }
 
 export default es
