@@ -186,7 +186,9 @@ The production build installs a service worker (offline cache). To test it witho
 
 Every push to `main` builds and deploys the app to GitHub Pages through GitHub Actions.
 
-No API key is put in the build: the site is public, so anyone opening it could use a key baked into it. Each user types their own keys in Settings. The Drive sync OAuth client ID goes in the repository secret `VITE_GOOGLE_CLIENT_ID` (*Settings → Secrets and variables → Actions*; it is public, its authorized JavaScript origins protect it).
+No API key is put in the build: the site is public, so anyone opening it could use a key baked into it. Each user types their own keys in Settings. The Drive sync OAuth client ID goes in the repository secret `VITE_GOOGLE_CLIENT_ID` (*Settings → Secrets and variables → Actions*; it is public, its authorized JavaScript origins protect it). Its OAuth consent screen is published (External, in production) and asks only for the non-sensitive `drive.appdata` scope, so anyone can sign in; its branding links to the [privacy policy](https://lydiagarcia03.github.io/tabi/privacy.html). If you host your own copy, make your own OAuth client and consent screen the same way.
+
+Using the published app with your own keys: in your Google Maps key's restrictions, allow the website `https://lydiagarcia03.github.io/*` (and the Maps JavaScript, Places (New) and Routes APIs); the NAVITIME key comes from RapidAPI's free Basic plan.
 
 ## 💸 Keeping it free
 
